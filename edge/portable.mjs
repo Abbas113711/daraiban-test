@@ -41,7 +41,7 @@ let source = read("shell.js")
   .replace("const hostedMarket = true;", "const hostedMarket = false;")
   .replace(
     "const slot = 'daraiban.v24.test.encrypted'",
-    "const slot = 'daraiban.v25.portable.encrypted'",
+    "const slot = 'daraiban.v26.riskfix1.portable.encrypted'",
   );
 const bundled = buildSync({
   stdin: { contents: source, resolveDir: root },

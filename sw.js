@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE = 'daraiban-ak-v24-test-static-25-r8-6-ai-3';
+const CACHE = 'daraiban-ak-v24-test-static-25-r8-6-ai-4';
 const PREFIX = 'daraiban-ak-v24-test-static-';
 const paths = [
   './', './mobile.css','./quotes.js','./radar.js','./risk.js','./push-test.js','./ai/recent.json','./ai/results.json','./theme.css', './shell.js', './vault.js', './legacy.js', './manifest.json', './manifest.webmanifest', './index.html', './portfolio.html',

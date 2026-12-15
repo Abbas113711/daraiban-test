@@ -95,16 +95,18 @@
   }
   recentReport();
   const scenarios = new Map();
-  function scenario(card, h, value) {
+  function scenario(card, h, value, holdingKey) {
     if (!(h.cost > 0 && value > 0)) return;
     const box = line(card, "", "details");
     line(box, "محاسبهٔ افت و حفاظت سود", "summary");
-    const state = scenarios.get(h) ?? {
-      peak: String(value / h.qty),
+    const state = scenarios.get(holdingKey) ?? {
+      peak: undefined,
       drop: "8",
       fee: "0.5",
     };
-    scenarios.set(h, state);
+    box.open = state.box?.open ?? false;
+    state.box = box;
+    scenarios.set(holdingKey, state);
     line(
       box,
       "مقادیر فرضی‌اند. سقف هر سهم را از زمان خرید وارد کنید. تغییرات فقط تا بستن رادار می‌مانند.",
@@ -117,7 +119,7 @@
       const label = line(box, title, "label");
       const input = line(label, "", "input");
       input.inputMode = "decimal";
-      input.value = state[key];
+      input.value = state[key] ?? String(value / h.qty);
       input.oninput = () => {
         state[key] = input.value;
         update();
@@ -140,7 +142,7 @@
         +h.cost,
         +h.qty,
         value,
-        number(state.peak),
+        number(state.peak ?? String(value / h.qty)),
         number(state.drop),
         number(state.fee),
       );
@@ -235,9 +237,9 @@
     }
   }
   function positions() {
+    if (!panel.open) return;
     const box = find("positions26");
     box.replaceChildren();
-    scenarios.clear();
     const stocks = rows.filter((h) => h.group === "سهام" && +h.qty > 0);
     if (!stocks.length)
       line(
@@ -275,7 +277,9 @@
           fmt(value - h.cost / 10) +
           " تومان",
       );
-      scenario(item, { cost: h.cost / 10, qty: h.qty }, value);
+      // IDs survive row copies and distinguish the same symbol in different lots.
+      const key = h.id == null ? h : JSON.stringify([h.id, h.account, h.symbol]);
+      scenario(item, { cost: h.cost / 10, qty: h.qty }, value, key);
     }
   }
   function paint() {
