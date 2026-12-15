@@ -1,3 +1,4 @@
+import base from "./market.mjs";
 // No brokerage, portfolio storage, prediction or broadcast endpoint.
 const headers = { "Cache-Control": "no-store" };
 const json = (data, status = 200) => Response.json(data, { status, headers });
@@ -67,10 +68,8 @@ function publicKey({ x, y }) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (!url.pathname.startsWith("/api/")) {
-      if (url.pathname === "/") url.pathname = "/index.html";
-      return env.ASSETS.fetch(new Request(url, request));
-    }
+    if (!url.pathname.startsWith("/api/v26"))
+      return base.fetch(request, env, ctx);
     const ready = !!(env.VAPID_JWK && env.VAPID_CONTACT && env.PUSH_LIMIT);
     if (url.pathname === "/api/v26/health")
       return json({

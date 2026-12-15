@@ -17,6 +17,7 @@ jobs:
       - run: node --test ai/*.test.mjs edge/*.test.mjs
       - run: npm ci --prefix edge --ignore-scripts
       - run: npm run build --prefix edge
+      - run: node edge/portable.mjs /tmp/Daraiban-25.8.6-AI.html
       - run: cd edge && npx wrangler deploy --dry-run
   historical:
     runs-on: ubuntu-latest

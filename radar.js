@@ -1,37 +1,31 @@
+"use strict";
 (() => {
-  const dialog = document.querySelector("#radar"),
-    signals = document.querySelector("#signals");
-  const sound = document.querySelector("#sound");
-  let timer,
-    audio,
-    generation = 0;
-  const fmt = (x) => x.toLocaleString("fa-IR", { maximumFractionDigits: 2 });
+  const fmt = (n) =>
+    Number(n).toLocaleString("fa-IR", { maximumFractionDigits: 2 });
   function line(parent, text, tag = "div") {
     const el = document.createElement(tag);
     el.textContent = text;
     parent.append(el);
     return el;
   }
-  function beep() {
-    if (!audio) return;
-    const tone = audio.createOscillator(),
-      gain = audio.createGain();
-    gain.gain.value = 0.08;
-    tone.connect(gain).connect(audio.destination);
-    tone.start();
-    tone.stop(audio.currentTime + 0.25);
-  }
-  sound.onclick = async () => {
-    audio ??= new AudioContext();
-    await audio.resume();
-    beep();
-  };
-
+  const panel = document.createElement("dialog");
+  panel.id = "radar";
+  panel.dir = "rtl";
+  panel.setAttribute("aria-label", "بازار و ریسک سبد");
+  panel.innerHTML = `<header><strong>بازار و ریسک سبد</strong><button id="dismiss26">بستن</button></header>
+    <p id="feed26" role="status"></p>
+    <button id="reload26">دریافت از بورس</button>
+    <input type="search" placeholder="جست‌وجوی نماد" aria-label="جست‌وجوی نماد" id="query26">
+    <button id="single26">استعلام مستقیم نماد از TSETMC</button><div id="tape26"></div>
+    <h3>حفاظت از سود</h3><div id="positions26"></div>
+    <details id="archive26"><summary>آرشیو پژوهش · بدون سیگنال معاملاتی</summary>
+    <div id="recent"></div><div id="benchmark"></div></details>`;
+  document.body.append(panel);
+  const find = (id) => panel.querySelector("#" + id);
   async function benchmark() {
     const panel = document.querySelector("#benchmark");
     try {
-      const response = await fetch("./ai/results.json");
-      const report = await response.json();
+      const report = await bridge.report("results");
       panel.replaceChildren();
       line(panel, "فوریهٔ ۲۰۲۰ تا ژوئن ۲۰۲۱ · افت حداقل ۵٪ در پنج مشاهدهٔ بعدی");
       line(
@@ -75,9 +69,9 @@
   async function recentReport() {
     const el = document.querySelector("#recent");
     try {
-      const r = await (await fetch("./ai/recent.json")).json();
+      const r = await bridge.report("recent");
       const m = r.test.adapted;
-      line(el, "آزمون جدید · ۱۵ نماد تا ۲۹ بهمن ۱۴۰۴", "strong");
+      line(el, "آزمون تاریخی · ۱۵ نماد تا ۲۹ بهمن ۱۴۰۴", "strong");
       line(el, fmt(r.test.n) + " مشاهده · " + fmt(r.test.events) + " افت", "b");
       line(
         el,
@@ -176,212 +170,225 @@
     }
     update();
   }
-  function show(data) {
-    signals.replaceChildren();
-    const holdings = rows.filter((x) => x.group === "سهام" && x.qty > 0);
-    if (!data?.items?.length || !(data.expires > Date.now())) {
-      line(signals, "دادهٔ معتبر و تازه در دسترس نیست. پیش‌بینی صادر نشد.", "p");
-    } else {
-      line(
-        signals,
-        "پوشش " +
-          fmt(data.items.length) +
-          " از " +
-          fmt(data.total) +
-          " نماد · " +
-          new Date(data.at).toLocaleString("fa-IR"),
-        "p",
-      );
-      line(
-        signals,
-        "فراوانی تاریخی رشد و افت حداقل ۳٪ در نمونه‌های مشابه، بدون اطمینان پیش‌بینی تأییدشده.",
-      );
-      const owned = (x) =>
-        holdings.some((h) => normSymbol(h.symbol) === normSymbol(x.symbol));
-      data.items.sort((a, b) => Number(owned(b)) - Number(owned(a)));
-      for (const x of data.items) {
-        const card = line(signals, "", "section");
-        line(card, x.symbol + " · " + x.action, "strong");
-        line(
-          card,
-          "قیمت " +
-            fmt(x.price / 10) +
-            " · میانگین ۲۰ جلسه " +
-            fmt(x.ma / 10) +
-            " تومان",
-        );
-        line(
-          card,
-          "خالص خرید حقیقی " +
-            fmt(x.flow) +
-            " سهم" +
-            (x.pe ? " · P/E " + fmt(x.pe) : ""),
-        );
-        line(
-          card,
-          "مرز ریسک (۸٪ زیر سقف ۲۰ جلسه) " + fmt(x.stop / 10) + " تومان",
-        );
-        for (const r of x.results.filter((r) => r.frequency)) {
-          line(
-            card,
-            fmt(r.horizon) +
-              " روز · رشد " +
-              fmt(r.frequency.up * 100) +
-              "٪ · افت " +
-              fmt(r.frequency.down * 100) +
-              "٪ · " +
-              fmt(r.n) +
-              " مشابه",
-          );
-        }
-      }
-      timer = setTimeout(refresh, Math.max(1000, data.expires - Date.now()));
+  let feed = [],
+    stamp = 0,
+    busy = false,
+    notice = "برای دریافت قیمت امروز لمس کنید";
+  const valid = () =>
+    feed.length && Date.now() - stamp < 300000 && MarketDay.current(feed[0]);
+  const time = () =>
+    new Date(stamp).toLocaleTimeString("fa-IR", {
+      timeZone: "Asia/Tehran",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  function status() {
+    const card = document.getElementById("market26");
+    if (card) {
+      card.querySelector("small").textContent = valid()
+        ? fmt(feed.length) + " نماد امروز · دریافت " + time()
+        : notice;
+      card.classList.toggle("fresh", !!valid());
     }
-    line(signals, "سبد سهام من · تومان", "h3");
-    if (!holdings.length) line(signals, "سهمی ثبت نشده است.");
-    for (const h of holdings) {
-      const card = line(signals, "", "section");
-      line(card, h.symbol + " · " + h.account, "strong");
-      const matches =
-        data?.expires > Date.now()
-          ? data.items.filter(
-              (x) => normSymbol(h.symbol) === normSymbol(x.symbol),
-            )
+  }
+  function tape() {
+    const box = find("tape26");
+    box.replaceChildren();
+    const query = normSymbol(find("query26").value);
+    if (!valid()) return;
+    const list = feed.filter((q) => normSymbol(q.lVal18AFC).includes(query));
+    if (!list.length) line(box, "نماد پیدا نشد.");
+    for (const q of list.slice(0, 8)) {
+      const row = line(box, "", "section");
+      line(row, q.lVal18AFC, "b");
+      line(row, fmt(q.pClosing / 10) + " تومان", "span");
+      const diff =
+        q.priceYesterday > 0 ? (q.pClosing / q.priceYesterday - 1) * 100 : null;
+      const tag = line(row, diff == null ? "—" : fmt(diff) + "٪", "b");
+      tag.dir = "ltr";
+      tag.className = diff > 0 ? "up26" : diff < 0 ? "down26" : "";
+    }
+  }
+  function positions() {
+    const box = find("positions26");
+    box.replaceChildren();
+    scenarios.clear();
+    const stocks = rows.filter((h) => h.group === "سهام" && +h.qty > 0);
+    if (!stocks.length)
+      line(
+        box,
+        "پس از ثبت سهم و بهای خرید، می‌توانید اثر افت و هزینهٔ فروش را ببینید.",
+      );
+    for (const h of stocks) {
+      const item = line(box, "", "article");
+      line(item, h.symbol + " · " + h.account, "strong");
+      const match =
+        valid() && h.marketEligible !== false
+          ? feed.filter((q) => normSymbol(q.lVal18AFC) === normSymbol(h.symbol))
           : [];
-      const live = matches.length === 1 && h.marketEligible === true;
-      const value = live ? (matches[0].price * h.qty) / 10 : Number(h.value);
-      line(card, (live ? "ارزش روز " : "ارزش ثبت‌شده ") + fmt(value));
-      if (h.cost == null) {
-        line(card, "بهای خرید نامشخص");
+      const priced = match.length === 1;
+      const value = (priced ? match[0].pClosing * h.qty : h.value) / 10;
+      line(
+        item,
+        (priced ? "ارزش با پایانی امروز " : "ارزش ثبت‌شده ") +
+          fmt(value) +
+          " تومان",
+      );
+      if (!(h.cost > 0)) {
+        line(item, "بهای خرید نامشخص");
         continue;
       }
       line(
-        card,
+        item,
         "میانگین خرید " +
-          fmt(h.cost / h.qty) +
+          fmt(h.cost / 10 / h.qty) +
           " · سود و زیان " +
-          fmt(value - h.cost),
+          fmt(value - h.cost / 10) +
+          " تومان",
       );
-      scenario(card, h, value);
+      scenario(item, { cost: h.cost / 10, qty: h.qty }, value);
     }
   }
-  async function refresh() {
-    clearTimeout(timer);
-    timer = null;
-    const token = ++generation;
-    show(null);
-    let data;
-    try {
-      const res = await fetch("./api/v26", {
-        cache: "no-store",
-        signal: AbortSignal.timeout(8000),
-      });
-      if (res.ok) data = await res.json();
-    } catch {}
-    if (!dialog.open || token !== generation) return;
-    show(data);
-    timer ??= setTimeout(refresh, 300000);
+  function paint() {
+    status();
+    find("feed26").textContent = valid()
+      ? "پایانی بورس · " +
+        MarketDay.label(feed[0].dEven) +
+        " · دریافت " +
+        time() +
+        " تهران · بدون تغییر سبد"
+      : notice;
+    tape();
+    positions();
   }
-  dialog.onclose = () => {
-    if (dialog.open) return;
+  async function byName(symbol) {
+    const result = await bridge.quote(
+      "Instrument/GetInstrumentSearch/" + encodeURIComponent(symbol),
+    );
+    const hits = result.instrumentSearch.filter(
+      (r) =>
+        normSymbol(r.lVal18AFC) === normSymbol(symbol) &&
+        /^\d{1,20}$/.test(String(r.insCode)),
+    );
+    if (hits.length !== 1) throw Error("ambiguous");
+    const hit = hits[0];
+    const { closingPriceInfo: q } = await bridge.quote(
+      "ClosingPrice/GetClosingPriceInfo/" + hit.insCode,
+    );
+    if (!q || (q.insCode != null && String(q.insCode) !== String(hit.insCode)))
+      throw Error("identity");
+    return [
+      {
+        ...q,
+        insCode: hit.insCode,
+        lVal18AFC: hit.lVal18AFC,
+        pClosing: Number(q.pClosing ?? q.pc),
+      },
+    ];
+  }
+  async function refresh(symbol = "") {
+    if (busy) return;
+    stamp = Date.now();
+    busy = true;
+    find("single26").disabled = find("reload26").disabled = true;
+    feed = [];
+    notice = "در حال بررسی بازار…";
+    paint();
+    try {
+      const data = symbol ? await byName(symbol) : await bridge.market();
+      feed = MarketDay.quotes(data);
+      stamp = Date.now();
+      if (!feed.length) notice = "قیمت امروز موجود نیست. سبد تغییر نکرد.";
+    } catch (err) {
+      notice =
+        err.message === "ambiguous"
+          ? "نماد دقیق و یکتا پیدا نشد."
+          : "اتصال به بورس برقرار نشد. سبد تغییر نکرد.";
+    } finally {
+      busy = false;
+      find("single26").disabled = find("reload26").disabled = false;
+      paint();
+    }
+  }
+  find("dismiss26").onclick = () => panel.close();
+  find("reload26").onclick = () => refresh();
+  find("single26").onclick = () => {
+    const symbol = find("query26").value.trim();
+    if (!/^[آ-ی۰-۹a-zA-Z0-9‌ ]{2,40}$/.test(symbol)) {
+      find("feed26").textContent = "نماد کامل را وارد کنید.";
+      return;
+    }
+    refresh(symbol);
+  };
+  find("query26").oninput = tape;
+  panel.onclose = () => {
     scenarios.clear();
-    generation++;
-    clearTimeout(timer);
-    timer = null;
-    signals.replaceChildren();
+    find("positions26").replaceChildren();
+    find("query26").value = "";
   };
-  window.openRadar = () => {
-    dialog.showModal();
-    refresh();
+  const back = window.closePage8;
+  window.closePage8 = () => {
+    if (panel.open) {
+      panel.close();
+      return true;
+    }
+    return back();
   };
+  function mount() {
+    const hero = document.querySelector("#screen .hero8");
+    if (!hero || document.getElementById("market26")) return;
+    const card = document.createElement("button");
+    card.id = "market26";
+    card.innerHTML = `<svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="18" r="15"/><circle cx="18" cy="18" r="8"/><path d="M18 18L30 6M3 18h4m22 0h4M18 3v4m0 22v4"/><circle cx="12" cy="13" r="2" fill="currentColor"/></svg><span><b>رادار بازار و حفاظت سود</b><small></small></span><i>‹</i>`;
+    card.onclick = () => {
+      panel.showModal();
+      paint();
+      if (!valid()) refresh();
+    };
+    hero.after(card);
+    status();
+  }
+  new MutationObserver(mount).observe(document.getElementById("screen"), {
+    childList: true,
+  });
+  mount();
+  setInterval(() => {
+    if (feed.length && !valid()) {
+      feed = [];
+      notice = "اعتبار قیمت‌ها تمام شد";
+      paint();
+    }
+    if (
+      panel.open &&
+      !document.hidden &&
+      !busy &&
+      Date.now() - stamp >= 300000 &&
+      navigator.onLine
+    )
+      refresh();
+  }, 30000);
 })();
 
 (() => {
-  const status = document.querySelector("#pushStatus");
-  const cancel = document.querySelector("#unsubscribe");
-  const push = document.querySelector("#alerts");
-  let registration, key;
-  async function prepare() {
-    if (!("serviceWorker" in navigator)) return;
-    registration = await navigator.serviceWorker.ready;
-    if (!registration.pushManager) return;
-    cancel.hidden = !(await registration.pushManager.getSubscription());
-    const response = await fetch("./api/v26/push", { cache: "no-store" });
-    if (response.ok) key = (await response.json()).key;
-  }
-  prepare().catch(() => {});
-  async function permitted() {
-    if (!registration || !("Notification" in window)) {
-      status.textContent =
-        "از HTTPS و مرورگر سازگار استفاده کنید. در آیفون نسخهٔ نصب‌شده روی صفحهٔ اصلی را باز کنید.";
-      return false;
-    }
-    if ((await Notification.requestPermission()) !== "granted") {
-      status.textContent = "مجوز اعلان در تنظیمات دستگاه لازم است.";
-      return false;
-    }
-    return true;
-  }
-  document.querySelector("#localTest").onclick = async () => {
-    try {
-      if (!(await permitted())) return;
-      await registration.showNotification("دارایی‌بان آزمایشی", {
-        body: "آزمون محلی دستگاه، بدون ارسال از سرور",
-        icon: "./icon-192.png",
-      });
-      status.textContent = "درخواست اعلان محلی به دستگاه ارسال شد.";
-    } catch {
-      status.textContent = "اعلان محلی در این مرورگر در دسترس نیست.";
-    }
-  };
-  const post = (method, sub) =>
-    fetch("./api/v26/push", {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ endpoint: sub.endpoint }),
+  const icons = [
+    "M3 10 12 3l9 7v11h-6v-7H9v7H3Z",
+    "M3 6h17v14H3ZM3 6l14-3v3M15 11h5v4h-5Z",
+    "M3 12a9 9 0 1 0 3-6L3 9m0-5v5h5m4-2v6l4 2",
+    "M4 21V10h3v11ZM11 21V3h3v18ZM18 21V7h3v14Z",
+    "M3 18l6-7 4 3 8-10m-7 0h7v7",
+    "M12 2 4 5v6q0 7 8 11 8-4 8-11V5ZM8 11l3 3 5-6",
+  ];
+  function draw() {
+    document.querySelectorAll("#nav button span").forEach((el, i) => {
+      if (icons[i])
+        el.innerHTML =
+          '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+          icons[i] +
+          '"/></svg>';
     });
-  push.onclick = async () => {
-    if (!key) {
-      status.textContent = "سرویس پوش آماده نیست. اعلان محلی را امتحان کنید.";
-      prepare().catch(() => {});
-      return;
-    }
-    push.disabled = true;
-    try {
-      if (!(await permitted())) return;
-      const manager = registration.pushManager;
-      const sub =
-        (await manager.getSubscription()) ||
-        (await manager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: key,
-        }));
-      cancel.hidden = false;
-      const response = await post("POST", sub);
-      if (!response.ok) throw Error();
-      status.textContent =
-        response.status === 202
-          ? "برنامه را ببندید. حدود ۱۲ ثانیه دیگر ارسال آزمایشی انجام می‌شود."
-          : "سرویس پوش درخواست را پذیرفت. دریافت را روی گوشی بررسی کنید.";
-    } catch {
-      status.textContent =
-        "ارسال آزمایشی ناموفق بود. مجوزها و تنظیمات سرور را بررسی کنید.";
-    } finally {
-      push.disabled = false;
-    }
-  };
-  cancel.onclick = async () => {
-    try {
-      const sub = await registration.pushManager.getSubscription();
-      if (sub) {
-        const response = await post("DELETE", sub);
-        await sub.unsubscribe();
-        if (!response.ok) throw Error();
-      }
-      cancel.hidden = true;
-      status.textContent = "اشتراک آزمایشی لغو شد.";
-    } catch {
-      status.textContent = "لغو کامل اشتراک تأیید نشد.";
-    }
-  };
+  }
+  new MutationObserver(draw).observe(document.getElementById("nav"), {
+    childList: true,
+  });
+  draw();
 })();

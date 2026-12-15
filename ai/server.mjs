@@ -1,3 +1,5 @@
+import {assets as publicFiles} from "../edge/files.mjs";
+import {market,headers} from "../edge/market.mjs";
 import { fetchHistory, reconcile, checkQuote } from "./tsetmc.mjs";
 import { subscribe } from "./push.mjs";
 import { createServer } from "node:http";
@@ -121,23 +123,23 @@ async function scan() {
 }
 void scan();
 setInterval(scan, 300000);
-const assets = new Map([
-  ["ai/results.json", "application/json"],
-  ["index.html", "text/html; charset=utf-8"],
-  ["radar.js", "text/javascript"],
-  ["risk.js", "text/javascript"],
-  ["ai/recent.json", "application/json"],
-  ["sw.js", "text/javascript"],
-  ["manifest.json", "application/manifest+json"],
-  ["manifest.webmanifest", "application/manifest+json"],
-  ["icon-192.png", "image/png"],
-  ["icon-512.png", "image/png"],
-]);
+const types={html:"text/html; charset=utf-8",js:"text/javascript",css:"text/css",png:"image/png",json:"application/json",webmanifest:"application/manifest+json"};
+const assets = new Map(publicFiles.map(file=>[file,types[file.split(".").pop()]]));
 createServer(async (req, res) => {
-  const asset = req.url === "/" ? "index.html" : req.url.slice(1);
+  const path = req.url.split("?")[0];
+  if(req.url==="/api/market" && req.method==="GET"){
+    res.setHeader("Content-Type","application/json");
+    res.setHeader("Cache-Control","no-store");
+    try {
+      const data=await market(new Request("http://localhost/api/market"),{}, {});
+      return res.writeHead(data.status).end(await data.text());
+    } catch { return res.writeHead(502).end('{"error":"upstream"}'); }
+  }
+  const asset = path === "/" ? "index.html" : path.slice(1);
   if (req.method === "GET" && assets.has(asset)) {
     try {
       const file = await readFile(new URL("../" + asset, import.meta.url));
+      for(const [name,value] of headers({portfolio:asset==="portfolio.html"})) res.setHeader(name,value);
       res.setHeader("Content-Type", assets.get(asset));
       return res.end(file);
     } catch {

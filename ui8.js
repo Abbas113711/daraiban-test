@@ -1,0 +1,3 @@
+'use strict';
+const renderFinal8=render;render=function(){renderFinal8();if(page!=='home'){const screen=document.getElementById('screen');const bar=document.createElement('div');bar.className='r8back';const b=document.createElement('button');b.className='btn secondary';b.textContent='× بازگشت';b.onclick=()=>go(page==='form'?'assets':'home');bar.append(b);screen.prepend(bar)}};
+window.closePage8=()=>{for(const id of ['quote-modal','detail223','trade-modal']){const el=document.getElementById(id);if(el){el.remove();return true}}if(page!=='home'){go(page==='form'?'assets':'home');return true}return false};render();
