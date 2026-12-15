@@ -1,6 +1,6 @@
 import * as push from "web-push";
 import { createHash } from "node:crypto";
-import { mkdir, writeFile, readdir, readFile, unlink } from "node:fs/promises";
+import { mkdir, writeFile, unlink } from "node:fs/promises";
 import { join } from "node:path";
 
 const { VAPID_PUBLIC, VAPID_PRIVATE, VAPID_CONTACT, APP_ORIGIN, MARKET_DIR } =
@@ -25,12 +25,12 @@ export function validEndpoint(endpoint) {
   );
 }
 
-export async function subscribe(req, res) {
+export async function subscribe(req, res, send = push.sendNotification) {
   if (!enabled) return res.writeHead(503).end();
   if (req.method === "GET")
     return res.end(JSON.stringify({ key: VAPID_PUBLIC }));
   if (
-    req.method !== "POST" ||
+    !["POST", "DELETE"].includes(req.method) ||
     req.headers.origin !== APP_ORIGIN ||
     req.headers["content-type"] !== "application/json"
   )
@@ -45,33 +45,22 @@ export async function subscribe(req, res) {
     if (!validEndpoint(endpoint)) throw Error();
     await mkdir(dir, { recursive: true, mode: 0o700 });
     const id = createHash("sha256").update(endpoint).digest("hex");
-    await writeFile(join(dir, id), endpoint, { mode: 0o600 });
+    const file = join(dir, id);
+    if (req.method === "DELETE") {
+      await unlink(file).catch((e) => {
+        if (e.code !== "ENOENT") throw e;
+      });
+    } else {
+      // Only a user-requested connectivity test. No market broadcast route.
+      try {
+        await send({ endpoint }, null, { TTL: 60, timeout: 5000 });
+      } catch {
+        return res.writeHead(502).end();
+      }
+      await writeFile(file, endpoint, { mode: 0o600 });
+    }
     res.writeHead(204).end();
   } catch {
     res.writeHead(400).end();
-  }
-}
-
-let previous = new Set();
-export async function notify(items) {
-  if (!enabled) return;
-  const risks = new Set(
-    items.filter((x) => x.price <= x.stop).map((x) => x.symbol),
-  );
-  const fresh = [...risks].some((x) => !previous.has(x));
-  previous = risks;
-  if (!fresh) return;
-  for (const name of await readdir(dir).catch(() => [])) {
-    const path = join(dir, name);
-    try {
-      const endpoint = await readFile(path, "utf8");
-      if (validEndpoint(endpoint))
-        await push.sendNotification({ endpoint }, null, {
-          TTL: 300,
-          timeout: 5000,
-        });
-    } catch (e) {
-      if ([404, 410].includes(e.statusCode)) await unlink(path).catch(() => {});
-    }
   }
 }

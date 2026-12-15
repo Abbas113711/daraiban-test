@@ -122,13 +122,6 @@ export function insight(daily, quote) {
   )
     throw Error("Invalid quote");
   const flow = buyIndividual - sellIndividual;
-  const action =
-    price <= daily.stop
-      ? "ریسک ریزش"
-      : price < daily.ma && flow < 0
-        ? "بررسی خروج پله‌ای"
-        : price > daily.ma && flow > 0 && price < upper
-          ? "بررسی ورود"
-          : "بررسی نگهداری";
-  return { ...daily, price, flow, action };
+  // No trained and independently approved live model is deployed.
+  return { ...daily, price, flow, action: "مشاهدهٔ بازار", operational: false };
 }

@@ -1,6 +1,7 @@
-const CACHE = "daraiban-pwa-26-ai-1";
+const CACHE = "daraiban-pwa-26-ai-2";
 const SHELL = [
   "./radar.js",
+  "./ai/results.json",
   "./index.html",
   "./manifest.json",
   "./icon-192.png",
@@ -41,9 +42,9 @@ self.addEventListener("fetch", (e) => {
 self.addEventListener("push", (e) => {
   e.waitUntil(
     self.registration.showNotification("دارایی‌بان", {
-      body: "هشدار تازه در رادار بازار؛ برای بررسی برنامه را باز کنید.",
+      body: "آزمون اتصال اعلان دریافت شد. هشدار معاملاتی غیرفعال است.",
       icon: "./icon-192.png",
-      tag: "market-risk",
+      tag: "connection-test",
     }),
   );
 });

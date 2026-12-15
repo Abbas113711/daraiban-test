@@ -4,7 +4,6 @@
   const sound = document.querySelector("#sound");
   let timer,
     audio,
-    lastAlert,
     generation = 0;
   const fmt = (x) => x.toLocaleString("fa-IR", { maximumFractionDigits: 2 });
   function line(parent, text, tag = "div") {
@@ -23,17 +22,56 @@
     tone.stop(audio.currentTime + 0.25);
   }
   sound.onclick = async () => {
-    if (audio) {
-      await audio.close();
-      audio = null;
-      sound.textContent = "فعال‌سازی صدا";
-      return;
-    }
-    audio = new AudioContext();
+    audio ??= new AudioContext();
     await audio.resume();
     beep();
-    sound.textContent = "خاموش کردن صدا";
   };
+
+  async function benchmark() {
+    const panel = document.querySelector("#benchmark");
+    try {
+      const response = await fetch("./ai/results.json");
+      const report = await response.json();
+      panel.replaceChildren();
+      line(panel, "فوریهٔ ۲۰۲۰ تا ژوئن ۲۰۲۱ · افت حداقل ۵٪ در پنج مشاهدهٔ بعدی");
+      line(
+        panel,
+        "امتیاز بریر · عدد کمتر بهتر است. این اعداد احتمال افت امروز نیستند.",
+      );
+      const models = {
+        base: "مبنای ثابت",
+        conditional: "مبنای وضعیت بازار",
+        logistic: "لجستیک",
+        similar: "همسایه‌های مشابه",
+        xgboost: "XGBoost",
+        lightgbm: "LightGBM",
+      };
+      for (const [key, label] of Object.entries({
+        all: "کل",
+        bull: "صعودی",
+        bear: "نزولی",
+        flat: "خنثی",
+      })) {
+        const group = report.test[key];
+        const block = line(panel, "", "details");
+        line(block, label + " · " + fmt(group.base.n) + " مشاهده", "summary");
+        for (const [model, title] of Object.entries(models))
+          line(
+            block,
+            title +
+              "  " +
+              group[model].brier.toLocaleString("fa-IR", {
+                minimumFractionDigits: 4,
+                maximumFractionDigits: 4,
+              }),
+          );
+      }
+      line(panel, "آرشیو DeepNet · قیمت‌ها و صف‌ها تأیید رسمی نشده‌اند.");
+    } catch {
+      panel.textContent = "گزارش در دسترس نیست.";
+    }
+  }
+  benchmark();
   function show(data) {
     signals.replaceChildren();
     const holdings = rows.filter((x) => x.group === "سهام" && x.qty > 0);
@@ -91,10 +129,6 @@
               fmt(r.n) +
               " مشابه",
           );
-        }
-        if (owned(x) && x.price <= x.stop && lastAlert !== data.at && audio) {
-          beep();
-          lastAlert = data.at;
         }
       }
       timer = setTimeout(refresh, Math.max(1000, data.expires - Date.now()));
@@ -167,8 +201,13 @@ document.querySelector("#alerts").onclick = async function () {
     const manager = registration.pushManager;
     const existing = await manager.getSubscription();
     if (existing) {
-      if (await existing.unsubscribe())
-        this.textContent = "هشدار عمومی غیرفعال شد";
+      const removed = await fetch("./api/v26/push", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ endpoint: existing.endpoint }),
+      });
+      if (removed.ok && (await existing.unsubscribe()))
+        this.textContent = "اشتراک آزمایشی حذف شد";
       return;
     }
     const response = await fetch("./api/v26/push");
@@ -187,8 +226,8 @@ document.querySelector("#alerts").onclick = async function () {
       await sub.unsubscribe();
       throw Error();
     }
-    this.textContent = "غیرفعال کردن هشدار عمومی";
+    this.textContent = "حذف اشتراک آزمایشی";
   } catch {
-    this.textContent = "هشدار در دسترس نیست";
+    this.textContent = "آزمون اعلان در دسترس نیست";
   }
 };

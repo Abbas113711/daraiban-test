@@ -1,5 +1,5 @@
 import { fetchHistory, reconcile, checkQuote } from "./tsetmc.mjs";
-import { notify, subscribe } from "./push.mjs";
+import { subscribe } from "./push.mjs";
 import { createServer } from "node:http";
 import { readFile, appendFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -63,7 +63,8 @@ async function scan() {
     if (
       !session ||
       !(Date.parse(session.open) <= now && now < Date.parse(session.close)) ||
-      day(Date.parse(session.open)) !== today || day(Date.parse(session.close)) !== today ||
+      day(Date.parse(session.open)) !== today ||
+      day(Date.parse(session.close)) !== today ||
       !(session.previous < today)
     )
       return;
@@ -112,8 +113,6 @@ async function scan() {
       items,
       total: market.quotes.length,
     };
-    if (snapshot.expires > Date.now())
-      notify(items).catch(() => console.warn("Push failed"));
   } catch (e) {
     console.error(e.message);
   } finally {
@@ -123,6 +122,7 @@ async function scan() {
 void scan();
 setInterval(scan, 300000);
 const assets = new Map([
+  ["ai/results.json", "application/json"],
   ["index.html", "text/html; charset=utf-8"],
   ["radar.js", "text/javascript"],
   ["sw.js", "text/javascript"],
@@ -143,6 +143,18 @@ createServer(async (req, res) => {
     }
   }
   res.setHeader("Cache-Control", "no-store");
+  if (req.url === "/api/v26/health" && req.method === "GET") {
+    res.setHeader("Content-Type", "application/json");
+    return res.end(
+      JSON.stringify({
+        operational: false,
+        scanRunning: busy,
+        feedConfigured: Boolean(dir),
+        fresh: Boolean(snapshot?.expires > Date.now() && snapshot.items.length),
+        intervalSeconds: 300,
+      }),
+    );
+  }
   if (req.url === "/api/v26/push") return subscribe(req, res);
   if (req.url !== "/api/v26" || req.method !== "GET") {
     res.writeHead(404).end();

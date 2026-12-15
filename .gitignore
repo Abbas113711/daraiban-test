@@ -2,3 +2,6 @@ node_modules/
 .env*
 *.pem
 market-data/
+
+__pycache__/
+.venv/

@@ -327,8 +327,13 @@ render();
 <form method="dialog"><button class="btn secondary" style="float:left">بستن</button></form>
 <small>DARAIBAN AI · V26</small><h2>رادار بازار</h2>
 <p class="note">پژوهشی · بدون معاملهٔ خودکار. اطلاعات سبد روی همین دستگاه می‌ماند.</p>
-<button class="btn secondary" id="sound">فعال‌سازی صدا</button>
-<button class="btn secondary" id="alerts">هشدار عمومی بازار</button>
+<button class="btn secondary" id="sound">آزمون صدا</button>
+<button class="btn secondary" id="alerts">آزمون اعلان دستگاه</button>
+<section style="border-inline-start:4px solid var(--blue)">
+<strong>ارزیابی ریسک خروج</strong>
+<div>هشدار عملیاتی خاموش است. برتری راهبرد خروج پس از هزینه تأیید نشده است.</div>
+<details><summary>نتایج آزمون تاریخی · ۱۰۰ نماد</summary><div id="benchmark">در حال دریافت گزارش…</div></details>
+</section>
 <div id="signals" aria-live="polite"></div>
 </dialog>
 <style>
