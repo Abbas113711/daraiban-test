@@ -138,10 +138,39 @@ export async function market(request, env, ctx) {
 }
 
 
+export async function quote(request, send=fetch) {
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.search) return json({error:'invalid'},400);
+  const path = url.pathname.slice('/api/quote/'.length);
+  const search = /^Instrument\/GetInstrumentSearch\/([^/]+)$/.exec(path);
+  if (search) {
+    let name;
+    try { name = decodeURIComponent(search[1]); } catch { return json({error:'symbol'},400); }
+    if (!/^[\p{L}\p{N}‌ ]{1,60}$/u.test(name)) return json({error:'symbol'},400);
+  } else if (!/^ClosingPrice\/GetClosingPriceInfo\/\d{1,20}$/.test(path)) {
+    return json({error:'invalid'},400);
+  }
+  const response = await send('https://cdn.tsetmc.com/api/'+path,{
+    headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(10000)
+  });
+  if (!response.ok) return json({error:'upstream'},502);
+  const data = await response.json();
+  if (search && Array.isArray(data?.instrumentSearch)) {
+    return json({instrumentSearch:data.instrumentSearch.slice(0,200).map(x=>({insCode:String(x.insCode),lVal18AFC:x.lVal18AFC}))});
+  }
+  const q = data?.closingPriceInfo;
+  if (!search && q && String(q.insCode??path.split('/').pop())===path.split('/').pop()) {
+    const {insCode,dEven,date,pClosing,pc,pDrCotVal,priceYesterday,pYesterday}=q;
+    return json({closingPriceInfo:{insCode,dEven,date,pClosing,pc,pDrCotVal,priceYesterday,pYesterday}});
+  }
+  return json({error:'schema'},502);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     try {
+      if (url.pathname.startsWith('/api/quote/')) return await quote(request);
       if (url.pathname === '/api/market') {
         if (url.search) return json({ error: 'query' }, 400);
         return await market(request, env, ctx);

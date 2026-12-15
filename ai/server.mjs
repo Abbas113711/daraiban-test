@@ -1,5 +1,5 @@
 import {assets as publicFiles} from "../edge/files.mjs";
-import {market,headers} from "../edge/market.mjs";
+import {market,headers,quote} from "../edge/market.mjs";
 import { fetchHistory, reconcile, checkQuote } from "./tsetmc.mjs";
 import { subscribe } from "./push.mjs";
 import { createServer } from "node:http";
@@ -127,11 +127,12 @@ const types={html:"text/html; charset=utf-8",js:"text/javascript",css:"text/css"
 const assets = new Map(publicFiles.map(file=>[file,types[file.split(".").pop()]]));
 createServer(async (req, res) => {
   const path = req.url.split("?")[0];
-  if(req.url==="/api/market" && req.method==="GET"){
+  if((req.url==="/api/market" || req.url.startsWith("/api/quote/")) && req.method==="GET"){
     res.setHeader("Content-Type","application/json");
     res.setHeader("Cache-Control","no-store");
     try {
-      const data=await market(new Request("http://localhost/api/market"),{}, {});
+      const request=new Request("http://localhost"+req.url);
+      const data=req.url==="/api/market"?await market(request,{}, {}):await quote(request);
       return res.writeHead(data.status).end(await data.text());
     } catch { return res.writeHead(502).end('{"error":"upstream"}'); }
   }

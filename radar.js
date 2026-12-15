@@ -15,6 +15,14 @@
   panel.innerHTML = `<header><strong>بازار و ریسک سبد</strong><button id="dismiss26">بستن</button></header>
     <p id="feed26" role="status"></p>
     <button id="reload26">دریافت از بورس</button>
+    <details id="manual26"><summary>راه جایگزین دریافت قیمت</summary>
+      <p>اگر صفحهٔ رسمی باز شد، پاسخ JSON را ذخیره یا کپی کنید. فقط فایل بازار را انتخاب کنید. پشتیبان سبد را اینجا وارد نکنید.</p>
+      <button id="source26">باز کردن دادهٔ رسمی بورس ↗</button>
+      <input id="file26" type="file" accept=".json,.txt,application/json,text/plain" aria-label="فایل بازار">
+      <textarea id="paste26" rows="2" dir="ltr" maxlength="8388608" placeholder="JSON"></textarea>
+      <button id="load26">نمایش دادهٔ دستی</button>
+      <div id="import26" role="status"></div>
+    </details>
     <input type="search" placeholder="جست‌وجوی نماد" aria-label="جست‌وجوی نماد" id="query26">
     <button id="single26">استعلام مستقیم نماد از TSETMC</button><div id="tape26"></div>
     <h3>حفاظت از سود</h3><div id="positions26"></div>
@@ -172,6 +180,7 @@
   }
   let feed = [],
     stamp = 0,
+    manual = false,
     busy = false,
     notice = "برای دریافت قیمت امروز لمس کنید";
   const valid = () =>
@@ -186,9 +195,11 @@
     const card = document.getElementById("market26");
     if (card) {
       card.querySelector("small").textContent = valid()
-        ? fmt(feed.length) + " نماد امروز · دریافت " + time()
+        ? fmt(feed.length) +
+          (manual ? " نماد · ورود دستی " : " نماد امروز · دریافت ") +
+          time()
         : notice;
-      card.classList.toggle("fresh", !!valid());
+      card.classList.toggle("fresh", !!valid() && !manual);
     }
   }
   function tape() {
@@ -230,7 +241,11 @@
       const value = (priced ? match[0].pClosing * h.qty : h.value) / 10;
       line(
         item,
-        (priced ? "ارزش با پایانی امروز " : "ارزش ثبت‌شده ") +
+        (priced
+          ? manual
+            ? "ارزش با دادهٔ دستی "
+            : "ارزش با پایانی امروز "
+          : "ارزش ثبت‌شده ") +
           fmt(value) +
           " تومان",
       );
@@ -252,9 +267,9 @@
   function paint() {
     status();
     find("feed26").textContent = valid()
-      ? "پایانی بورس · " +
+      ? (manual ? "دادهٔ دستی · منبع تأیید نشده · " : "پایانی بورس · ") +
         MarketDay.label(feed[0].dEven) +
-        " · دریافت " +
+        (manual ? " · ورود " : " · دریافت ") +
         time() +
         " تهران · بدون تغییر سبد"
       : notice;
@@ -286,10 +301,42 @@
       },
     ];
   }
+  find("source26").onclick = () => bridge.openFeed();
+  find("load26").onclick = async () => {
+    if (busy) return;
+    const file = find("file26").files[0];
+    const hint = find("import26");
+    try {
+      if (file?.size > 8388608) throw Error("size");
+      const text = file ? await file.text() : find("paste26").value;
+      const snapshot = MarketDay.readSnapshot(text);
+      if (!snapshot.length) {
+        hint.textContent = "قیمت معتبر امروز تهران پیدا نشد.";
+        return;
+      }
+      if (!panel.open || busy) return;
+      manual = true;
+      feed = snapshot;
+      stamp = Date.now();
+      find("query26").value = "";
+      find("manual26").open = false;
+      hint.textContent = "داده فقط برای مشاهده است. سبد تغییر نکرد.";
+      paint();
+    } catch (e) {
+      hint.textContent =
+        e.message === "size"
+          ? "فایل خالی یا بیش از ۸ مگابایت است."
+          : "قالب این داده با پاسخ بازار سازگار نیست.";
+    } finally {
+      find("file26").value = "";
+      find("paste26").value = "";
+    }
+  };
   async function refresh(symbol = "") {
     if (busy) return;
     stamp = Date.now();
     busy = true;
+    manual = false;
     find("single26").disabled = find("reload26").disabled = true;
     feed = [];
     notice = "در حال بررسی بازار…";
@@ -303,7 +350,16 @@
       notice =
         err.message === "ambiguous"
           ? "نماد دقیق و یکتا پیدا نشد."
-          : "اتصال به بورس برقرار نشد. سبد تغییر نکرد.";
+          : err.message === "offline"
+            ? "اینترنت دستگاه قطع است."
+            : err.message === "identity"
+              ? "شناسهٔ نماد تأیید نشد."
+              : (bridge.hostedMarket
+                  ? "دریافت ناموفق"
+                  : "فایل محلی · بدون واسط سرور") +
+                " · " +
+                err.message +
+                "؛ سبد تغییر نکرد.";
     } finally {
       busy = false;
       find("single26").disabled = find("reload26").disabled = false;
@@ -323,6 +379,8 @@
   find("query26").oninput = tape;
   panel.onclose = () => {
     scenarios.clear();
+    find("file26").value = "";
+    find("paste26").value = "";
     find("positions26").replaceChildren();
     find("query26").value = "";
   };
@@ -362,6 +420,8 @@
       panel.open &&
       !document.hidden &&
       !busy &&
+      !manual &&
+      !find("manual26").open &&
       Date.now() - stamp >= 300000 &&
       navigator.onLine
     )

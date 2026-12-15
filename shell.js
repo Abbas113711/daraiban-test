@@ -185,28 +185,39 @@ async function authenticate(auto = false) {
   }
 }
 
+const hostedMarket = true;
+const marketURL = 'https://cdn.tsetmc.com/api/ClosingPrice/GetMarketWatch?market=0&industrialGroup=&paperTypes%5B0%5D=1&showTraded=false&withBestLimits=false';
+async function marketRequest(route, upstream, parse) {
+  if (!navigator.onLine) throw Error('offline');
+  const failures = [];
+  for (const url of hostedMarket ? [route, upstream] : [upstream]) {
+    const controller = new AbortController();
+    const timer = setTimeout(()=>controller.abort(), 15000);
+    try {
+      const response = await fetch(url,{credentials:'omit',cache:'no-store',signal:controller.signal,referrerPolicy:'no-referrer',redirect:'error'});
+      if (!response.ok) {failures.push('HTTP '+response.status);continue}
+      const data = await response.json();
+      const parsed = parse(data);
+      if (parsed) return parsed;
+      failures.push('قالب نامعتبر');
+    } catch (error) {
+      failures.push(controller.signal.aborted?'اتمام مهلت':error.name==='SyntaxError'?'پاسخ غیر JSON':'خطای شبکه یا محدودیت مرورگر');
+    } finally {clearTimeout(timer)}
+  }
+  throw Error((hostedMarket?'سرور: ':'')+failures.join(' · مستقیم: '));
+}
 async function publicQuote(path) {
-  if (!/^(Instrument\/GetInstrumentSearch\/[^/]+|ClosingPrice\/GetClosingPriceInfo\/\d{1,20})$/.test(path)) throw new Error('درخواست نامعتبر');
-  const opts={credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000),referrerPolicy:'no-referrer'};
-  const r=await fetch('https://cdn.tsetmc.com/api/'+path,opts);
-  if(!r.ok) throw new Error('خطای اتصال بورس: '+r.status);
-  return r.json();
+  if (!/^(Instrument\/GetInstrumentSearch\/[^/?#]+|ClosingPrice\/GetClosingPriceInfo\/\d{1,20})$/.test(path)) throw Error('درخواست نامعتبر');
+  return marketRequest('/api/quote/'+path,'https://cdn.tsetmc.com/api/'+path,
+    data=>(path.startsWith('Instrument/')?Array.isArray(data?.instrumentSearch):data?.closingPriceInfo)?data:null);
 }
 async function publicMarket() {
-  if (!navigator.onLine) throw new Error('آفلاین هستید. قیمت دستی قابل استفاده است.');
-  const opts = {credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000),referrerPolicy:'no-referrer'};
-  try {
-    const response = await fetch('/api/market', opts);
-    if(response.ok){const data=await response.json();if(Array.isArray(data)&&data.length)return data;}
-  } catch (_) {}
-  const response = await fetch('https://cdn.tsetmc.com/api/ClosingPrice/GetMarketWatch?market=0&industrialGroup=&paperTypes%5B0%5D=1&showTraded=false&withBestLimits=false', {...opts,signal:AbortSignal.timeout(15000)});
-  if(!response.ok) throw new Error('دادهٔ عمومی بازار در دسترس نیست.');
-  const payload=await response.json();
-  const rows=Array.isArray(payload)?payload:payload.marketwatch??payload.marketWatch;
-  if(!Array.isArray(rows))throw new Error('پاسخ بازار معتبر نیست.');
-  const data=rows.map(x=>({...x,insCode:String(x.insCode),pClosing:Number(x.pClosing??x.pc)})).filter(x=>/^\d+$/.test(x.insCode)&&x.lVal18AFC&&x.pClosing>0);
-  if(!data.length)throw new Error('پاسخ بازار خالی است.');
-  return data;
+  return marketRequest('/api/market',marketURL,payload=>{
+    const rows=Array.isArray(payload)?payload:payload?.marketwatch??payload?.marketWatch;
+    if(!Array.isArray(rows))return null;
+    const data=rows.filter(x=>x&&typeof x.lVal18AFC==='string').map(x=>({...x,insCode:String(x.insCode),pClosing:Number(x.pClosing??x.pc)})).filter(x=>/^\d{1,20}$/.test(x.insCode)&&x.lVal18AFC&&Number.isFinite(x.pClosing)&&x.pClosing>0);
+    return data.length?data:null;
+  });
 }
 
 async function prepareBackup() {
@@ -259,6 +270,8 @@ Object.defineProperty(window, 'openPortfolio', { value(requester) {
       if(!response.ok||!active()) throw Error("Unavailable");
       return response.json();
     },
+    hostedMarket,
+    openFeed() { if(active()) window.open(marketURL, '_blank', 'noopener,noreferrer'); },
     market() {
       if (!active()) throw new Error('مجوز آنلاین معتبر نیست');
       return publicMarket();

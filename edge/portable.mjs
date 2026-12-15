@@ -38,10 +38,7 @@ let source = read("shell.js")
     () => "return " + JSON.stringify(reports) + "[name];",
   )
   .replace(/  navigator.serviceWorker\?\.register.*\n/, "")
-  .replace(
-    /  try \{\s+const response = await fetch\('\/api\/market'[\s\S]*?catch \(_\) \{\}/,
-    "",
-  )
+  .replace("const hostedMarket = true;", "const hostedMarket = false;")
   .replace(
     "const slot = 'daraiban.v24.test.encrypted'",
     "const slot = 'daraiban.v25.portable.encrypted'",

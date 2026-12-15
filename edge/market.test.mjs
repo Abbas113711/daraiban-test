@@ -40,3 +40,56 @@ test("market only accepts the fixed source and does not proxy arbitrary requests
     assert.equal(result.status, code);
   }
 });
+
+import { quote } from "./market.mjs";
+test("manual feed is date gated and excludes unrelated files", () => {
+  const now = new Date("2025-04-01T10:00:00Z");
+  const row = {
+    insCode: "1",
+    lVal18AFC: "test",
+    dEven: 20250401,
+    pClosing: 100,
+  };
+  assert.throws(() => day.readSnapshot('{"state":{}}', now));
+  assert.equal(
+    day.readSnapshot(JSON.stringify({ marketWatch: [row] }), now).length,
+    1,
+  );
+  assert.equal(
+    day.readSnapshot(JSON.stringify([row]), new Date("2025-04-03T10:00:00Z"))
+      .length,
+    0,
+  );
+  assert.equal(day.readSnapshot(JSON.stringify([row, row]), now).length, 0);
+});
+test("quote lookup validates route, instrument identity and upstream host", async () => {
+  const path = "ClosingPrice/GetClosingPriceInfo/123";
+  const request = (slug) =>
+    new Request("https://lab.invalid/api/quote/" + slug);
+  let calls = 0;
+  const send = async (url, options) => {
+    calls++;
+    assert.equal(url, "https://cdn.tsetmc.com/api/" + path);
+    assert.equal(options.redirect, "error");
+    return Response.json({
+      closingPriceInfo: { insCode: "123", pClosing: 100 },
+    });
+  };
+  for (const slug of [
+    "other",
+    path + "?q=1",
+    "Instrument/GetInstrumentSearch/%2F",
+  ]) {
+    assert.equal((await quote(request(slug), send)).status, 400);
+  }
+  assert.equal(calls, 0);
+  assert.equal((await quote(request(path), send)).status, 200);
+  assert.equal(
+    (
+      await quote(request(path), async () =>
+        Response.json({ closingPriceInfo: { insCode: "456" } }),
+      )
+    ).status,
+    502,
+  );
+});

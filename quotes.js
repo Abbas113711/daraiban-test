@@ -35,6 +35,32 @@ const MarketDay = (() => {
     for (const code of duplicates) entries.delete(code);
     return [...entries.values()];
   }
-  return { today, current, label, quotes };
+  function readSnapshot(text, now) {
+    if (!text || text.length > 8388608) throw Error("size");
+    const payload = JSON.parse(text.replace(/^\uFEFF/, ""));
+    const list = Array.isArray(payload)
+      ? payload
+      : (payload?.marketwatch ?? payload?.marketWatch);
+    if (!Array.isArray(list) || list.length > 10000) throw Error("schema");
+    const filtered = list
+      .filter(
+        (x) =>
+          x &&
+          typeof x.lVal18AFC === "string" &&
+          x.lVal18AFC.length <= 100 &&
+          /^\d{8}$/.test(String(x.dEven)),
+      )
+      .map((x) => ({
+        insCode: String(x.insCode),
+        lVal18AFC: x.lVal18AFC,
+        dEven: x.dEven,
+        pClosing: Number(x.pClosing ?? x.pc),
+        priceYesterday: Number(x.priceYesterday),
+      }))
+      .filter((x) => Number.isSafeInteger(x.pClosing));
+    if (!filtered.length) throw Error("schema");
+    return quotes(filtered, now);
+  }
+  return { today, current, label, quotes, readSnapshot };
 })();
 if (typeof module !== "undefined") module.exports = MarketDay;

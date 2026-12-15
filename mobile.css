@@ -330,3 +330,23 @@ html:root body #nav button.active {
 #radar #positions26 article strong {
   color: var(--lab-ink);
 }
+#manual26 {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--lab-dim);
+}
+#manual26 textarea,
+#manual26 button {
+  width: 100%;
+  box-sizing: border-box;
+}
+#manual26 textarea {
+  background: var(--lab-bg);
+  color: var(--lab-ink);
+  border: 1px solid var(--lab-edge);
+  border-radius: 11px;
+  padding: 8px;
+}
+#feed26 {
+  overflow-wrap: anywhere;
+}
