@@ -11,22 +11,25 @@
   const panel = document.createElement("dialog");
   panel.id = "radar";
   panel.dir = "rtl";
-  panel.setAttribute("aria-label", "بازار و ریسک سبد");
-  panel.innerHTML = `<header><strong>بازار و ریسک سبد</strong><button id="dismiss26">بستن</button></header>
-    <p id="feed26" role="status"></p>
-    <button id="reload26">دریافت از بورس</button>
-    <details id="manual26"><summary>راه جایگزین دریافت قیمت</summary>
-      <p>اگر صفحهٔ رسمی باز شد، پاسخ JSON را ذخیره یا کپی کنید. فقط فایل بازار را انتخاب کنید. پشتیبان سبد را اینجا وارد نکنید.</p>
-      <button id="source26">باز کردن دادهٔ رسمی بورس ↗</button>
-      <input id="file26" type="file" accept=".json,.txt,application/json,text/plain" aria-label="فایل بازار">
-      <textarea id="paste26" rows="2" dir="ltr" maxlength="8388608" placeholder="JSON"></textarea>
-      <button id="load26">نمایش دادهٔ دستی</button>
-      <div id="import26" role="status"></div>
+  panel.setAttribute("aria-label", "رادار سبد");
+  panel.innerHTML = `<header><strong>رادار سبد</strong><button id="dismiss26" aria-label="بستن رادار">بستن</button></header>
+    <aside class="forecast26"><strong>پیش‌بینی فعال نیست</strong><span>محاسبهٔ سناریو و نمایش قیمت، نه سیگنال خرید یا فروش.</span></aside>
+    <div class="toolbar26"><button id="reload26">دریافت قیمت</button><p id="feed26" role="status"></p></div>
+    <h3>سناریوی سبد</h3><div id="positions26"></div>
+    <details id="marketTools26" class="section26"><summary>قیمت‌ها و استعلام نماد</summary>
+      <input type="search" placeholder="جست‌وجوی نماد" aria-label="جست‌وجوی نماد" id="query26">
+      <button id="single26">استعلام مستقیم از بورس</button>
+      <div id="lookup26" role="status"></div><div id="tape26"></div>
+      <details id="manual26"><summary>ورود فایل قیمت</summary>
+        <p>فقط فایل JSON بازار را وارد کنید، نه پشتیبان سبد.</p>
+        <button id="source26">باز کردن منبع بورس ↗</button>
+        <input id="file26" type="file" accept=".json,.txt,application/json,text/plain" aria-label="فایل بازار">
+        <textarea id="paste26" rows="2" dir="ltr" maxlength="8388608" placeholder="JSON"></textarea>
+        <button id="load26">نمایش دادهٔ دستی</button>
+        <div id="import26" role="status"></div>
+      </details>
     </details>
-    <input type="search" placeholder="جست‌وجوی نماد" aria-label="جست‌وجوی نماد" id="query26">
-    <button id="single26">استعلام مستقیم نماد از TSETMC</button><div id="tape26"></div>
-    <div id="lookup26" role="status"></div><h3>حفاظت از سود</h3><div id="positions26"></div>
-    <details id="archive26"><summary>آرشیو پژوهش · بدون سیگنال معاملاتی</summary>
+    <details id="archive26" class="section26"><summary>نتایج آزمون تاریخی</summary>
     <div id="recent"></div><div id="benchmark"></div></details>`;
   document.body.append(panel);
   const find = (id) => panel.querySelector("#" + id);
@@ -94,11 +97,18 @@
     }
   }
   recentReport();
+  function metric(grid, label, value, unit) {
+    const cell = line(grid, "", "div");
+    line(cell, label, "small");
+    const amount = line(cell, fmt(value), "bdi");
+    amount.dir = "ltr";
+    line(cell, unit, "small").className = "unit26";
+  }
   const scenarios = new Map();
   function scenario(card, h, value, holdingKey) {
     if (!(h.cost > 0 && value > 0)) return;
     const box = line(card, "", "details");
-    line(box, "محاسبهٔ افت و حفاظت سود", "summary");
+    line(box, "اگر قیمت افت کند…", "summary");
     const state = scenarios.get(holdingKey) ?? {
       peak: undefined,
       drop: "8",
@@ -107,16 +117,15 @@
     box.open = state.box?.open ?? false;
     state.box = box;
     scenarios.set(holdingKey, state);
-    line(
-      box,
-      "مقادیر فرضی‌اند. سقف هر سهم را از زمان خرید وارد کنید. تغییرات فقط تا بستن رادار می‌مانند.",
-    );
+    line(box, "اعداد زیر فرضی‌اند و تا بستن رادار می‌مانند.", "small");
+    const fields = line(box, "", "div");
+    fields.className = "fields26";
     for (const [key, title] of [
-      ["peak", "سقف هر سهم (تومان)"],
-      ["drop", "افت از سقف (درصد)"],
-      ["fee", "هزینهٔ فروش (درصد)"],
+      ["peak", "سقف سهم (تومان)"],
+      ["drop", "افت از سقف (٪)"],
+      ["fee", "کارمزد فروش (٪)"],
     ]) {
-      const label = line(box, title, "label");
+      const label = line(fields, title, "label");
       const input = line(label, "", "input");
       input.inputMode = "decimal";
       input.value = state[key] ?? String(value / h.qty);
@@ -126,6 +135,7 @@
       };
     }
     const out = line(box, "", "div");
+    out.className = "metrics26";
     out.setAttribute("aria-live", "polite");
     function update() {
       const number = (s) =>
@@ -154,29 +164,12 @@
         );
         return;
       }
-      line(
-        out,
-        "افت از سقف " +
-          fmt(r.drawdown) +
-          "٪ · سربه‌سر " +
-          fmt(r.breakEven) +
-          " تومان",
-      );
-      line(out, "ارزش خالص سود یا زیان فعلی " + fmt(r.profit) + " تومان");
-      line(
-        out,
-        "قیمت فرضی " +
-          fmt(r.floor) +
-          " · سود یا زیان خالص " +
-          fmt(r.atFloor) +
-          " تومان",
-      );
-      line(
-        out,
-        r.cushion > 0
-          ? "فاصله تا از دست رفتن سود " + fmt(r.cushion) + "٪"
-          : "پس از هزینه، سودی باقی نمی‌ماند.",
-      );
+      metric(out, "قیمت فرضی هر سهم", r.floor, "تومان");
+      metric(out, "سود/زیان خالص فرضی", r.atFloor, "تومان");
+      metric(out, "سربه‌سر هر سهم", r.breakEven, "تومان");
+      metric(out, "سود/زیان خالص فعلی", r.profit, "تومان");
+      metric(out, "افت از سقف", r.drawdown, "درصد");
+      if (r.cushion > 0) metric(out, "فاصله تا سربه‌سر", r.cushion, "درصد");
     }
     update();
   }
@@ -442,12 +435,7 @@
               ? "اینترنت دستگاه قطع است."
               : err.message === "identity"
                 ? "شناسهٔ نماد تأیید نشد."
-                : (bridge.hostedMarket
-                    ? "دریافت ناموفق"
-                    : "فایل محلی · بدون واسط سرور") +
-                  " · " +
-                  err.message +
-                  "؛ سبد تغییر نکرد.";
+                : "قیمت تازه دریافت نشد؛ سبد تغییر نکرد.";
       if (symbol && known.length) find("lookup26").textContent = notice;
     } finally {
       busy = false;
@@ -486,7 +474,7 @@
     if (!hero || document.getElementById("market26")) return;
     const card = document.createElement("button");
     card.id = "market26";
-    card.innerHTML = `<svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="18" r="15"/><circle cx="18" cy="18" r="8"/><path d="M18 18L30 6M3 18h4m22 0h4M18 3v4m0 22v4"/><circle cx="12" cy="13" r="2" fill="currentColor"/></svg><span><b>رادار بازار و حفاظت سود</b><small></small></span><i>‹</i>`;
+    card.innerHTML = `<svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="18" r="15"/><circle cx="18" cy="18" r="8"/><path d="M18 18L30 6M3 18h4m22 0h4M18 3v4m0 22v4"/><circle cx="12" cy="13" r="2" fill="currentColor"/></svg><span><b>رادار سبد</b><small></small></span><i>‹</i>`;
     card.onclick = () => {
       panel.showModal();
       paint();

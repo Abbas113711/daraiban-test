@@ -235,97 +235,121 @@ html:root body #nav button.active {
 }
 #radar {
   box-sizing: border-box;
-  width: min(95vw, 560px);
-  max-height: 92dvh;
+  width: min(calc(100vw - 24px), 480px);
+  max-height: 86dvh;
   overflow: auto;
-  border-radius: 22px;
+  overscroll-behavior: contain;
   border: 1px solid var(--lab-edge);
-  padding: 0 16px 18px;
-  color: var(--lab-ink);
+  border-radius: 16px;
+  padding: 0 12px 12px;
   background: var(--lab-card);
-  line-height: 1.85;
-  font-size: 14px;
+  color: var(--lab-ink);
+  line-height: 1.45;
+  font-size: 13px;
 }
-#radar::backdrop {
-  background: #06121dd0;
-}
-#radar header,
-#tape26 section {
+#radar::backdrop { background: #06121d99; }
+#radar header, #tape26 section {
   display: flex;
   justify-content: space-between;
+  gap: 8px;
   align-items: center;
-  gap: 6px;
 }
 #radar header {
   position: sticky;
   top: 0;
-  background: var(--lab-card);
-  padding: 14px 0;
   z-index: 1;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--lab-edge);
+  background: var(--lab-card);
+  font-size: 16px;
 }
-#radar button,
-#radar input {
+#radar button, #radar input {
+  box-sizing: border-box;
   font: inherit;
-  border-radius: 12px;
-  padding: 10px;
+  min-height: 40px;
+  padding: 5px 8px;
+  border-radius: 8px;
   border: 1px solid var(--lab-edge);
   color: var(--lab-ink);
   background: var(--lab-bg);
 }
+#radar #dismiss26 { min-width: 48px; font-size: 13px; }
 #radar #reload26 {
-  width: 100%;
   background: #edc989;
   color: #272014;
-  font-weight: bold;
+  font-weight: 700;
+  white-space: nowrap;
 }
-#radar input {
-  width: 100%;
-  box-sizing: border-box;
-  margin: 7px 0;
-  font-size: 16px;
-}
-#radar article,
-#radar #archive26 {
-  padding: 12px;
+#radar .forecast26 {
+  margin: 8px 0 4px;
+  padding: 7px 8px;
+  border: 1px solid var(--lab-edge);
+  border-radius: 8px;
   background: var(--lab-bg);
-  border-radius: 16px;
-  margin-top: 12px;
 }
-#radar summary {
-  cursor: pointer;
-  color: var(--lab-accent);
-  padding: 6px 0;
+#radar .forecast26 span { display: block; margin-top: 2px; font-size: 12px; }
+#radar .toolbar26 {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 9px;
+  align-items: center;
+  margin-block: 6px;
 }
-#feed26,
-#archive26,
-#positions26 {
-  color: var(--lab-dim);
-  font-size: 13px;
+#radar h3 { font-size: 14px; margin: 8px 0 5px; }
+#radar #feed26 { margin: 0; min-height: 0; font-size: 12px; }
+#radar article, #radar .section26 {
+  padding: 7px 8px;
+  margin-top: 6px;
+  border: 1px solid var(--lab-edge);
+  border-radius: 9px;
+  background: var(--lab-bg);
 }
-#tape26 section {
-  padding: 9px 0;
-  border-bottom: 1px solid var(--lab-edge);
+#radar summary { cursor: pointer; padding: 4px 0; color: var(--lab-ink); }
+#radar article > details { margin-top: 5px; border-top: 1px solid var(--lab-edge); }
+#radar article strong { color: var(--lab-ink); font-size: 14px; }
+#radar .fields26 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin: 5px 0 7px;
 }
-#radar .up26 {
-  color: #0b9971;
+#radar .fields26 label {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 11px;
+  min-width: 0;
 }
-#radar .down26 {
-  color: #e05a52;
-}
-#recent > * {
+#radar .fields26 input {
   display: block;
-}
-#radar #single26 {
   width: 100%;
-  color: var(--lab-accent);
-  font-size: 13px;
+  min-width: 0;
+  margin: 2px 0 0;
+  font-size: 16px;
+  direction: ltr;
+  text-align: center;
 }
+#radar .metrics26 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 7px;
+}
+#radar .metrics26 > div {
+  min-width: 0;
+  border-top: 1px solid var(--lab-edge);
+  padding: 4px 0 1px;
+}
+#radar .metrics26 small { display: block; font-size: 11px; }
+#radar .metrics26 bdi { font-weight: 700; font-size: 13px; overflow-wrap: anywhere; }
+#radar .metrics26 .unit26 { display: inline; margin-inline-start: 3px; }
+#radar #query26, #radar #single26 { width: 100%; margin-block: 3px; }
+#radar #tape26 section { padding: 5px 0; border-bottom: 1px solid var(--lab-edge); }
+#radar .up26 { color: var(--lab-good, #148365); }
+#radar .down26 { color: var(--lab-bad, #cb463d); }
+#recent > * { display: block; }
 #nav span svg {
   display: block;
   margin: auto;
-}
-#radar #feed26 {
-  min-height: 2em;
 }
 #radar #positions26 article strong {
   color: var(--lab-ink);
