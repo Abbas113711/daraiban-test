@@ -21,6 +21,8 @@ export const assets = [
   "r8.js",
   "risk.js",
   "radar.js",
+  "direction.js",
+  "direction-artifact.js",
   "push-test.js",
   "quotes.js",
   ...Array.from({ length: 9 }, (_, i) => "part-" + (i + 1) + ".js"),

@@ -38,6 +38,13 @@ def probs(x,t):
  return exp/exp.sum(axis=1,keepdims=True)
 def brier(pr,y):return np.square(pr-np.eye(3)[y]).sum(axis=1)
 out={}
+# Fixed, out-of-sample cutoff; never presented as today's market.
+snapshot_day = "1404-10-28"
+snapshot = features.xs(snapshot_day, level="Jalali_Date").sort_index()
+artifact = dict(version="archive-v1", asOf=snapshot_day, archiveEnd=str(p.index[-1]),
+                featureNames=list(sym)+list(mkt), universe=int(p.shape[1]),
+                rows=[dict(symbol=symbol, features=[float(x) for x in row])
+                      for symbol,row in snapshot.iterrows()], horizons={})
 for h in [1,3,5,10,20]:
  forward=p.shift(-h)/p-1
  target=pd.DataFrame(np.where(forward>0.01,2,np.where(forward<-.01,0,1)),index=p.index,columns=p.columns).where(forward.notna()).stack().rename('y')
@@ -57,6 +64,12 @@ for h in [1,3,5,10,20]:
   vpred=m.predict_proba(val[cols])
   t=min([0.6,0.8,1,1.25,1.5,2],key=lambda t:log_loss(y(val),probs(vpred,t)))
   scores[name]=brier(probs(m.predict_proba(test[cols]),t),y(test))
+  if name=="market_and_symbol" and h in [1,3]:
+   scaler,model=m.steps[0][1],m.steps[1][1]
+   assert model.classes_.tolist()==[0,1,2]
+   artifact["horizons"][h]=dict(mean=scaler.mean_.tolist(),scale=scaler.scale_.tolist(),
+        coefficients=model.coef_.tolist(),intercept=model.intercept_.tolist(),temperature=t,
+        reference=probs(m.predict_proba(snapshot[cols]),t)[0].tolist())
  groups=test.index.get_level_values(0).str.slice(0,7)
  months=pd.DataFrame(scores).groupby(groups).agg(['sum','size'])
  n=months[('constant','size')].to_numpy()
@@ -66,3 +79,9 @@ for h in [1,3,5,10,20]:
  ci=np.quantile(delta[ix].sum(axis=1)/n[ix].sum(axis=1),[.025,.975])
  out[h]={'train':len(train),'validation':len(val),'test':len(test),'months':len(n),'brier':{k:round(v.mean(),6) for k,v in scores.items()},'market_gain_vs_symbol_95_month_bootstrap':[round(float(x),6) for x in ci]}
 print(json.dumps(out,indent=2))
+
+if len(sys.argv) > 2:
+    Path(sys.argv[2]).write_text(
+        "const D26_DIRECTION_ARTIFACT = " + json.dumps(artifact, ensure_ascii=False, allow_nan=False, separators=(",",":")) + ";\n",
+        encoding="utf8",
+    )

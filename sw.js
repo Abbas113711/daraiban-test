@@ -1,9 +1,9 @@
 'use strict';
 
-const CACHE = 'daraiban-ak-v24-test-static-25-r8-6-ai-5';
+const CACHE = 'daraiban-ak-v24-test-static-25-r8-6-ai-6';
 const PREFIX = 'daraiban-ak-v24-test-static-';
 const paths = [
-  './', './mobile.css','./quotes.js','./radar.js','./risk.js','./push-test.js','./ai/recent.json','./ai/results.json','./theme.css', './shell.js', './vault.js', './legacy.js', './manifest.json', './manifest.webmanifest', './index.html', './portfolio.html',
+  './', './mobile.css','./quotes.js','./radar.js','./direction-artifact.js','./direction.js','./risk.js','./push-test.js','./ai/recent.json','./ai/results.json','./theme.css', './shell.js', './vault.js', './legacy.js', './manifest.json', './manifest.webmanifest', './index.html', './portfolio.html',
   './logo.png', './icon-192.png', './icon-512.png', './icon-maskable.png',
   './finance-theme.css', './bridge.js', './finish.js', './alerts7.js', './ui8.js', './r8.js',
   ...Array.from({ length: 9 }, (_, i) => './part-' + (i + 1) + '.js')

@@ -12,11 +12,21 @@
   panel.id = "radar";
   panel.dir = "rtl";
   panel.setAttribute("aria-label", "رادار سبد");
-  panel.innerHTML = `<header><strong>رادار سبد</strong><button id="dismiss26" aria-label="بستن رادار">بستن</button></header>
-    <aside class="forecast26"><strong>پیش‌بینی فعال نیست</strong><span>محاسبهٔ سناریو و نمایش قیمت، نه سیگنال خرید یا فروش.</span></aside>
-    <div class="toolbar26"><button id="reload26">دریافت قیمت</button><p id="feed26" role="status"></p></div>
-    <h3>سناریوی سبد</h3><div id="positions26"></div>
+  panel.innerHTML = `<header><strong>دیدبان سهم</strong><button id="dismiss26" aria-label="بستن رادار">بستن</button></header>
+    <section class="forecast26" aria-label="پیش‌بینی جهت سهم">
+      <strong>پیش‌بینی جهت سهم</strong>
+      <p id="liveDirection26" role="status"></p>
+      <details id="archiveDirection26" open>
+        <summary>امتحان مدل با دادهٔ تاریخی</summary>
+        <label for="directionSymbol26">نماد</label>
+        <select id="directionSymbol26"><option value="">انتخاب نماد</option></select>
+        <p id="directionContext26"></p>
+        <div id="directionResult26" aria-live="polite"></div>
+      </details>
+    </section>
+    <details id="positionTools26" class="section26"><summary>محاسبهٔ سناریوی سبد</summary><div id="positions26"></div></details>
     <details id="marketTools26" class="section26"><summary>قیمت‌ها و استعلام نماد</summary>
+      <div class="toolbar26"><button id="reload26">دریافت قیمت</button><p id="feed26" role="status"></p></div>
       <input type="search" placeholder="جست‌وجوی نماد" aria-label="جست‌وجوی نماد" id="query26">
       <button id="single26">استعلام مستقیم از بورس</button>
       <div id="lookup26" role="status"></div><div id="tape26"></div>
@@ -33,6 +43,47 @@
     <div id="recent"></div><div id="benchmark"></div></details>`;
   document.body.append(panel);
   const find = (id) => panel.querySelector("#" + id);
+  function mountDirection() {
+    // Keep existing market tools usable in older cached copies of the app.
+    if (typeof Direction26 === "undefined" || typeof D26_DIRECTION_ARTIFACT === "undefined") {
+      find("liveDirection26").textContent = "پیش‌بینی در دسترس نیست.";
+      return;
+    }
+    const artifact = D26_DIRECTION_ARTIFACT;
+    const status = Direction26.liveStatus();
+    if (status.kind === "unavailable")
+      find("liveDirection26").textContent = "پیش‌بینی زنده آماده نیست؛ داده و مدل زنده هنوز تأیید نشده‌اند.";
+    const select = find("directionSymbol26");
+    for (const row of artifact.rows)
+      line(select, row.symbol, "option").value = row.symbol;
+    const context = find("directionContext26");
+    line(context, "روز نمونه: ", "span");
+    line(context, artifact.asOf.replaceAll("-", "/").replace(/\d/g, x => fmt(+x)), "bdi").dir = "ltr";
+    line(context, " شمسی · نه پیش‌بینی امروز. رشد/افت یعنی تغییر بیش از ۱٪.", "span");
+    select.onchange = () => {
+      const region = find("directionResult26");
+      region.replaceChildren();
+      if (!select.value) return;
+      const result = Direction26.archive(artifact, select.value);
+      if (!result) {
+        line(region, "دادهٔ کافی برای این نماد نیست.");
+        return;
+      }
+      for (const row of result.results) {
+        const card = line(region, "", "div");
+        card.className = "directionRow26";
+        line(card, fmt(row.days) + " روز معاملاتی", "strong");
+        const values = Direction26.formatPercentages(row.probability);
+        const grid = line(card, "", "div");
+        grid.className = "directionOdds26";
+        for (const [key, label] of [[2,"رشد"],[0,"افت"],[1,"خنثی"]]) {
+          const item = line(grid, label, "span");
+          line(item, fmt(values[key]) + "٪", "b");
+        }
+      }
+    };
+  }
+  mountDirection();
   async function benchmark() {
     const panel = document.querySelector("#benchmark");
     try {
@@ -474,7 +525,7 @@
     if (!hero || document.getElementById("market26")) return;
     const card = document.createElement("button");
     card.id = "market26";
-    card.innerHTML = `<svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="18" r="15"/><circle cx="18" cy="18" r="8"/><path d="M18 18L30 6M3 18h4m22 0h4M18 3v4m0 22v4"/><circle cx="12" cy="13" r="2" fill="currentColor"/></svg><span><b>رادار سبد</b><small></small></span><i>‹</i>`;
+    card.innerHTML = `<svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="18" r="15"/><circle cx="18" cy="18" r="8"/><path d="M18 18L30 6M3 18h4m22 0h4M18 3v4m0 22v4"/><circle cx="12" cy="13" r="2" fill="currentColor"/></svg><span><b>دیدبان سهم</b><small></small></span><i>‹</i>`;
     card.onclick = () => {
       panel.showModal();
       paint();
