@@ -1,6 +1,8 @@
-const CACHE = "daraiban-pwa-26-ai-2";
+const CACHE = "daraiban-pwa-26-ai-4";
 const SHELL = [
   "./radar.js",
+  "./risk.js",
+  "./ai/recent.json",
   "./ai/results.json",
   "./index.html",
   "./manifest.json",

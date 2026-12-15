@@ -72,6 +72,110 @@
     }
   }
   benchmark();
+  async function recentReport() {
+    const el = document.querySelector("#recent");
+    try {
+      const r = await (await fetch("./ai/recent.json")).json();
+      const m = r.test.adapted;
+      line(el, "آزمون جدید · ۱۵ نماد تا ۲۹ بهمن ۱۴۰۴", "strong");
+      line(el, fmt(r.test.n) + " مشاهده · " + fmt(r.test.events) + " افت", "b");
+      line(
+        el,
+        "مدل حساس‌تر " +
+          fmt(m.hits) +
+          " افت را یافت، اما " +
+          fmt(m.flags - m.hits) +
+          " هشدار کاذب داشت. داده‌ها از آرشیو پژوهشی ثانویه‌اند.",
+      );
+    } catch {
+      el.textContent = "گزارش جدید در دسترس نیست.";
+    }
+  }
+  recentReport();
+  const scenarios = new Map();
+  function scenario(card, h, value) {
+    if (!(h.cost > 0 && value > 0)) return;
+    const box = line(card, "", "details");
+    line(box, "محاسبهٔ افت و حفاظت سود", "summary");
+    const state = scenarios.get(h) ?? {
+      peak: String(value / h.qty),
+      drop: "8",
+      fee: "0.5",
+    };
+    scenarios.set(h, state);
+    line(
+      box,
+      "مقادیر فرضی‌اند. سقف هر سهم را از زمان خرید وارد کنید. تغییرات فقط تا بستن رادار می‌مانند.",
+    );
+    for (const [key, title] of [
+      ["peak", "سقف هر سهم (تومان)"],
+      ["drop", "افت از سقف (درصد)"],
+      ["fee", "هزینهٔ فروش (درصد)"],
+    ]) {
+      const label = line(box, title, "label");
+      const input = line(label, "", "input");
+      input.inputMode = "decimal";
+      input.value = state[key];
+      input.oninput = () => {
+        state[key] = input.value;
+        update();
+      };
+    }
+    const out = line(box, "", "div");
+    out.setAttribute("aria-live", "polite");
+    function update() {
+      const number = (s) =>
+        s.trim()
+          ? Number(
+              s
+                .replace(/[۰-۹]/g, (x) => "۰۱۲۳۴۵۶۷۸۹".indexOf(x))
+                .replace(/[٠-٩]/g, (x) => "٠١٢٣٤٥٦٧٨٩".indexOf(x))
+                .replace(/[٬,]/g, "")
+                .replace("٫", "."),
+            )
+          : NaN;
+      const r = riskScenario(
+        +h.cost,
+        +h.qty,
+        value,
+        number(state.peak),
+        number(state.drop),
+        number(state.fee),
+      );
+      out.replaceChildren();
+      if (!r) {
+        line(
+          out,
+          "سقف نباید از قیمت فعلی کمتر باشد. درصد باید بین صفر و کمتر از صد باشد.",
+        );
+        return;
+      }
+      line(
+        out,
+        "افت از سقف " +
+          fmt(r.drawdown) +
+          "٪ · سربه‌سر " +
+          fmt(r.breakEven) +
+          " تومان",
+      );
+      line(out, "ارزش خالص سود یا زیان فعلی " + fmt(r.profit) + " تومان");
+      line(
+        out,
+        "قیمت فرضی " +
+          fmt(r.floor) +
+          " · سود یا زیان خالص " +
+          fmt(r.atFloor) +
+          " تومان",
+      );
+      line(
+        out,
+        r.cushion > 0
+          ? "فاصله تا از دست رفتن سود " + fmt(r.cushion) + "٪"
+          : "پس از هزینه، سودی باقی نمی‌ماند.",
+      );
+    }
+    update();
+  }
   function show(data) {
     signals.replaceChildren();
     const holdings = rows.filter((x) => x.group === "سهام" && x.qty > 0);
@@ -158,12 +262,7 @@
           " · سود و زیان " +
           fmt(value - h.cost),
       );
-      if (live && value > h.cost)
-        line(
-          card,
-          "مرز بررسی حفاظت سود " +
-            fmt(Math.max(h.cost / h.qty, matches[0].stop / 10)),
-        );
+      scenario(card, h, value);
     }
   }
   async function refresh() {
@@ -184,6 +283,8 @@
     timer ??= setTimeout(refresh, 300000);
   }
   dialog.onclose = () => {
+    if (dialog.open) return;
+    scenarios.clear();
     generation++;
     clearTimeout(timer);
     timer = null;
@@ -195,39 +296,92 @@
   };
 })();
 
-document.querySelector("#alerts").onclick = async function () {
-  try {
-    const registration = await navigator.serviceWorker.ready;
-    const manager = registration.pushManager;
-    const existing = await manager.getSubscription();
-    if (existing) {
-      const removed = await fetch("./api/v26/push", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ endpoint: existing.endpoint }),
-      });
-      if (removed.ok && (await existing.unsubscribe()))
-        this.textContent = "اشتراک آزمایشی حذف شد";
-      return;
+(() => {
+  const status = document.querySelector("#pushStatus");
+  const cancel = document.querySelector("#unsubscribe");
+  const push = document.querySelector("#alerts");
+  let registration, key;
+  async function prepare() {
+    if (!("serviceWorker" in navigator)) return;
+    registration = await navigator.serviceWorker.ready;
+    if (!registration.pushManager) return;
+    cancel.hidden = !(await registration.pushManager.getSubscription());
+    const response = await fetch("./api/v26/push", { cache: "no-store" });
+    if (response.ok) key = (await response.json()).key;
+  }
+  prepare().catch(() => {});
+  async function permitted() {
+    if (!registration || !("Notification" in window)) {
+      status.textContent =
+        "از HTTPS و مرورگر سازگار استفاده کنید. در آیفون نسخهٔ نصب‌شده روی صفحهٔ اصلی را باز کنید.";
+      return false;
     }
-    const response = await fetch("./api/v26/push");
-    if (!response.ok) throw Error();
-    const { key } = await response.json();
-    const sub = await manager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: key,
-    });
-    const result = await fetch("./api/v26/push", {
-      method: "POST",
+    if ((await Notification.requestPermission()) !== "granted") {
+      status.textContent = "مجوز اعلان در تنظیمات دستگاه لازم است.";
+      return false;
+    }
+    return true;
+  }
+  document.querySelector("#localTest").onclick = async () => {
+    try {
+      if (!(await permitted())) return;
+      await registration.showNotification("دارایی‌بان آزمایشی", {
+        body: "آزمون محلی دستگاه، بدون ارسال از سرور",
+        icon: "./icon-192.png",
+      });
+      status.textContent = "درخواست اعلان محلی به دستگاه ارسال شد.";
+    } catch {
+      status.textContent = "اعلان محلی در این مرورگر در دسترس نیست.";
+    }
+  };
+  const post = (method, sub) =>
+    fetch("./api/v26/push", {
+      method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ endpoint: sub.endpoint }),
     });
-    if (!result.ok) {
-      await sub.unsubscribe();
-      throw Error();
+  push.onclick = async () => {
+    if (!key) {
+      status.textContent = "سرویس پوش آماده نیست. اعلان محلی را امتحان کنید.";
+      prepare().catch(() => {});
+      return;
     }
-    this.textContent = "حذف اشتراک آزمایشی";
-  } catch {
-    this.textContent = "آزمون اعلان در دسترس نیست";
-  }
-};
+    push.disabled = true;
+    try {
+      if (!(await permitted())) return;
+      const manager = registration.pushManager;
+      const sub =
+        (await manager.getSubscription()) ||
+        (await manager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: key,
+        }));
+      cancel.hidden = false;
+      const response = await post("POST", sub);
+      if (!response.ok) throw Error();
+      status.textContent =
+        response.status === 202
+          ? "برنامه را ببندید. حدود ۱۲ ثانیه دیگر ارسال آزمایشی انجام می‌شود."
+          : "سرویس پوش درخواست را پذیرفت. دریافت را روی گوشی بررسی کنید.";
+    } catch {
+      status.textContent =
+        "ارسال آزمایشی ناموفق بود. مجوزها و تنظیمات سرور را بررسی کنید.";
+    } finally {
+      push.disabled = false;
+    }
+  };
+  cancel.onclick = async () => {
+    try {
+      const sub = await registration.pushManager.getSubscription();
+      if (sub) {
+        const response = await post("DELETE", sub);
+        await sub.unsubscribe();
+        if (!response.ok) throw Error();
+      }
+      cancel.hidden = true;
+      status.textContent = "اشتراک آزمایشی لغو شد.";
+    } catch {
+      status.textContent = "لغو کامل اشتراک تأیید نشد.";
+    }
+  };
+})();

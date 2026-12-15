@@ -125,6 +125,8 @@ const assets = new Map([
   ["ai/results.json", "application/json"],
   ["index.html", "text/html; charset=utf-8"],
   ["radar.js", "text/javascript"],
+  ["risk.js", "text/javascript"],
+  ["ai/recent.json", "application/json"],
   ["sw.js", "text/javascript"],
   ["manifest.json", "application/manifest+json"],
   ["manifest.webmanifest", "application/manifest+json"],
@@ -168,4 +170,4 @@ createServer(async (req, res) => {
         : { items: [], status: "unavailable" },
     ),
   );
-}).listen(Number(process.env.PORT || 8787), "127.0.0.1");
+}).listen(Number(process.env.PORT || 8787), process.env.HOST || "127.0.0.1");

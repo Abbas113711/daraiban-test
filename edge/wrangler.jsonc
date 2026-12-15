@@ -1,0 +1,20 @@
+{
+  "name": "daraiban-v26-lab",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "run_worker_first": true,
+  },
+  "ratelimits": [
+    {
+      "name": "PUSH_LIMIT",
+      "namespace_id": "2603",
+      "simple": { "limit": 5, "period": 60 },
+    },
+  ],
+}

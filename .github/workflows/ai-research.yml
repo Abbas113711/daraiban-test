@@ -14,7 +14,10 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --prefix ai --ignore-scripts
-      - run: node --test ai/*.test.mjs
+      - run: node --test ai/*.test.mjs edge/*.test.mjs
+      - run: npm ci --prefix edge --ignore-scripts
+      - run: npm run build --prefix edge
+      - run: cd edge && npx wrangler deploy --dry-run
   historical:
     runs-on: ubuntu-latest
     steps:
@@ -27,3 +30,6 @@ jobs:
       - run: python ai/test_benchmark.py /tmp/tse.zip
       - run: OPENBLAS_NUM_THREADS=1 python ai/benchmark.py /tmp/tse.zip > /tmp/report.json
       - run: python -c "import json; d=json.load(open('/tmp/report.json')); assert not d['operational'] and d['test']['all']['base']['n']==5891"
+      - run: curl -fsSL --retry 2 https://raw.githubusercontent.com/mahdi-khayyatipour/tehran-stock-analysis/c15f9c4db94ed4b2bad4ed72456aa51763671026/dashboard/Data/analytics_panel.csv -o /tmp/panel.csv
+      - run: OPENBLAS_NUM_THREADS=1 python ai/recent.py /tmp/tse.zip /tmp/panel.csv > /tmp/recent.json
+      - run: python -c "import json; d=json.load(open('/tmp/recent.json')); assert not d['operational'] and d['test']['n']==1214 and d['test']['events']==252"
