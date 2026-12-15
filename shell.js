@@ -1,3 +1,4 @@
+import "./quotes.js";
 import { changeVaultPassword, createVault, encode, openState, parseVault, random, sealState, unlockVault } from './vault.js';
 
 import { legacyState } from './legacy.js';
@@ -213,9 +214,7 @@ async function publicQuote(path) {
 }
 async function publicMarket() {
   return marketRequest('/api/market',marketURL,payload=>{
-    const rows=Array.isArray(payload)?payload:payload?.marketwatch??payload?.marketWatch;
-    if(!Array.isArray(rows))return null;
-    const data=rows.filter(x=>x&&typeof x.lVal18AFC==='string').map(x=>({...x,insCode:String(x.insCode),pClosing:Number(x.pClosing??x.pc)})).filter(x=>/^\d{1,20}$/.test(x.insCode)&&x.lVal18AFC&&Number.isFinite(x.pClosing)&&x.pClosing>0);
+    const data=globalThis.MarketDay.normalize(payload);
     return data.length?data:null;
   });
 }

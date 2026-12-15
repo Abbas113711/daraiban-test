@@ -25,7 +25,7 @@
     </details>
     <input type="search" placeholder="جست‌وجوی نماد" aria-label="جست‌وجوی نماد" id="query26">
     <button id="single26">استعلام مستقیم نماد از TSETMC</button><div id="tape26"></div>
-    <h3>حفاظت از سود</h3><div id="positions26"></div>
+    <div id="lookup26" role="status"></div><h3>حفاظت از سود</h3><div id="positions26"></div>
     <details id="archive26"><summary>آرشیو پژوهش · بدون سیگنال معاملاتی</summary>
     <div id="recent"></div><div id="benchmark"></div></details>`;
   document.body.append(panel);
@@ -179,6 +179,7 @@
     update();
   }
   let feed = [],
+    undated = [],
     stamp = 0,
     manual = false,
     busy = false,
@@ -191,6 +192,8 @@
       hour: "2-digit",
       minute: "2-digit",
     });
+  const hasList = () =>
+    valid() || (undated.length && Date.now() - stamp < 300000);
   function status() {
     const card = document.getElementById("market26");
     if (card) {
@@ -198,7 +201,9 @@
         ? fmt(feed.length) +
           (manual ? " نماد · ورود دستی " : " نماد امروز · دریافت ") +
           time()
-        : notice;
+        : hasList()
+          ? "فهرست بدون تاریخ · فقط مشاهده"
+          : notice;
       card.classList.toggle("fresh", !!valid() && !manual);
     }
   }
@@ -206,12 +211,21 @@
     const box = find("tape26");
     box.replaceChildren();
     const query = normSymbol(find("query26").value);
-    if (!valid()) return;
-    const list = feed.filter((q) => normSymbol(q.lVal18AFC).includes(query));
+    if (!hasList()) return;
+    const list = [...(valid() ? feed : []), ...undated].filter((q) =>
+      normSymbol(q.lVal18AFC).includes(query),
+    );
+    if (query)
+      list.sort(
+        (a, b) =>
+          Number(normSymbol(b.lVal18AFC) === query) -
+          Number(normSymbol(a.lVal18AFC) === query),
+      );
     if (!list.length) line(box, "نماد پیدا نشد.");
     for (const q of list.slice(0, 8)) {
       const row = line(box, "", "section");
-      line(row, q.lVal18AFC, "b");
+      const name = line(row, q.lVal18AFC, "b");
+      if (!MarketDay.current(q)) line(name, "بدون تاریخ", "small");
       line(row, fmt(q.pClosing / 10) + " تومان", "span");
       const diff =
         q.priceYesterday > 0 ? (q.pClosing / q.priceYesterday - 1) * 100 : null;
@@ -273,33 +287,84 @@
         time() +
         " تهران · بدون تغییر سبد"
       : notice;
+    if (hasList() && undated.length) {
+      const note =
+        fmt(undated.length) +
+        " ردیف بی‌تاریخ فقط برای مشاهده؛ در سبد و هشدار استفاده نمی‌شوند.";
+      find("feed26").textContent = valid()
+        ? find("feed26").textContent + " · " + note
+        : (manual ? "ورود دستی" : "دریافت از بازار") +
+          " · " +
+          time() +
+          " تهران · " +
+          note;
+    }
     tape();
     positions();
   }
-  async function byName(symbol) {
-    const result = await bridge.quote(
-      "Instrument/GetInstrumentSearch/" + encodeURIComponent(symbol),
-    );
-    const hits = result.instrumentSearch.filter(
-      (r) =>
-        normSymbol(r.lVal18AFC) === normSymbol(symbol) &&
-        /^\d{1,20}$/.test(String(r.insCode)),
-    );
-    if (hits.length !== 1) throw Error("ambiguous");
-    const hit = hits[0];
+  async function dated(hit) {
     const { closingPriceInfo: q } = await bridge.quote(
       "ClosingPrice/GetClosingPriceInfo/" + hit.insCode,
     );
-    if (!q || (q.insCode != null && String(q.insCode) !== String(hit.insCode)))
-      throw Error("identity");
-    return [
-      {
-        ...q,
-        insCode: hit.insCode,
-        lVal18AFC: hit.lVal18AFC,
-        pClosing: Number(q.pClosing ?? q.pc),
-      },
-    ];
+    return {
+      ...MarketDay.verifiedDetail(q, hit.insCode, hit),
+      lVal18AFC: hit.lVal18AFC,
+    };
+  }
+  async function byName(symbol, known) {
+    let hits = known.filter(
+      (x) => normSymbol(x.lVal18AFC) === normSymbol(symbol),
+    );
+    if (!hits.length) {
+      const result = await bridge.quote(
+        "Instrument/GetInstrumentSearch/" + encodeURIComponent(symbol),
+      );
+      hits = result.instrumentSearch.filter(
+        (r) =>
+          normSymbol(r.lVal18AFC) === normSymbol(symbol) &&
+          /^\d{1,20}$/.test(String(r.insCode)),
+      );
+    }
+    if (hits.length !== 1) throw Error("ambiguous");
+    const detail = await dated(hits[0]);
+    if (!MarketDay.current(detail)) throw Error("stale");
+    return [detail];
+  }
+  async function resolveHoldings() {
+    const held = new Set(
+      rows
+        .filter(
+          (h) =>
+            h.marketEligible !== false &&
+            +h.qty > 0 &&
+            ["سهام", "صندوق سهامی"].includes(h.group),
+        )
+        .map((h) => normSymbol(h.symbol)),
+    );
+    const candidates = undated.filter((x) => held.has(normSymbol(x.lVal18AFC)));
+    const queue = candidates
+      .filter(
+        (x) =>
+          candidates.filter(
+            (y) => normSymbol(y.lVal18AFC) === normSymbol(x.lVal18AFC),
+          ).length === 1,
+      )
+      .slice(0, 12);
+    const start = Date.now();
+    async function next() {
+      while (panel.open && queue.length && Date.now() - start < 12000) {
+        const hit = queue.shift();
+        try {
+          const checked = MarketDay.partition([await dated(hit)]).today;
+          if (!checked.length) continue;
+          feed.push(checked[0]);
+          undated = undated.filter((x) => x.insCode !== hit.insCode);
+        } catch {
+          /* Keep the explicitly undated observation for read-only inspection. */
+        }
+      }
+    }
+    await Promise.all([next(), next()]);
   }
   find("source26").onclick = () => bridge.openFeed();
   find("load26").onclick = async () => {
@@ -309,14 +374,15 @@
     try {
       if (file?.size > 8388608) throw Error("size");
       const text = file ? await file.text() : find("paste26").value;
-      const snapshot = MarketDay.readSnapshot(text);
-      if (!snapshot.length) {
+      const snapshot = MarketDay.snapshot(text);
+      if (!snapshot.today.length && !snapshot.undated.length) {
         hint.textContent = "قیمت معتبر امروز تهران پیدا نشد.";
         return;
       }
       if (!panel.open || busy) return;
       manual = true;
-      feed = snapshot;
+      feed = snapshot.today;
+      undated = snapshot.undated;
       stamp = Date.now();
       find("query26").value = "";
       find("manual26").open = false;
@@ -334,32 +400,51 @@
   };
   async function refresh(symbol = "") {
     if (busy) return;
+    const previousStamp = stamp;
+    const known = !manual && hasList() ? [...feed, ...undated] : [];
     stamp = Date.now();
+    find("lookup26").textContent = "";
     busy = true;
     manual = false;
     find("single26").disabled = find("reload26").disabled = true;
     feed = [];
+    undated = [];
     notice = "در حال بررسی بازار…";
     paint();
     try {
-      const data = symbol ? await byName(symbol) : await bridge.market();
-      feed = MarketDay.quotes(data);
+      const data = symbol ? await byName(symbol, known) : await bridge.market();
+      const parsed = MarketDay.partition(data);
+      feed = parsed.today;
+      undated = parsed.undated;
+      if (!symbol && undated.length) {
+        paint();
+        await resolveHoldings();
+      }
       stamp = Date.now();
       if (!feed.length) notice = "قیمت امروز موجود نیست. سبد تغییر نکرد.";
     } catch (err) {
+      if (symbol && known.length) {
+        stamp = previousStamp;
+        const previous = MarketDay.partition(known);
+        feed = previous.today;
+        undated = previous.undated;
+      }
       notice =
-        err.message === "ambiguous"
-          ? "نماد دقیق و یکتا پیدا نشد."
-          : err.message === "offline"
-            ? "اینترنت دستگاه قطع است."
-            : err.message === "identity"
-              ? "شناسهٔ نماد تأیید نشد."
-              : (bridge.hostedMarket
-                  ? "دریافت ناموفق"
-                  : "فایل محلی · بدون واسط سرور") +
-                " · " +
-                err.message +
-                "؛ سبد تغییر نکرد.";
+        err.message === "stale"
+          ? "تاریخ معامله مربوط به امروز نیست. سبد تغییر نکرد."
+          : err.message === "ambiguous"
+            ? "نماد دقیق و یکتا پیدا نشد."
+            : err.message === "offline"
+              ? "اینترنت دستگاه قطع است."
+              : err.message === "identity"
+                ? "شناسهٔ نماد تأیید نشد."
+                : (bridge.hostedMarket
+                    ? "دریافت ناموفق"
+                    : "فایل محلی · بدون واسط سرور") +
+                  " · " +
+                  err.message +
+                  "؛ سبد تغییر نکرد.";
+      if (symbol && known.length) find("lookup26").textContent = notice;
     } finally {
       busy = false;
       find("single26").disabled = find("reload26").disabled = false;
@@ -401,7 +486,7 @@
     card.onclick = () => {
       panel.showModal();
       paint();
-      if (!valid()) refresh();
+      if (!hasList()) refresh();
     };
     hero.after(card);
     status();
@@ -411,7 +496,8 @@
   });
   mount();
   setInterval(() => {
-    if (feed.length && !valid()) {
+    if ((undated.length || feed.length) && !hasList()) {
+      undated = [];
       feed = [];
       notice = "اعتبار قیمت‌ها تمام شد";
       paint();

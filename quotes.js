@@ -1,5 +1,5 @@
 "use strict";
-const MarketDay = (() => {
+const MarketDay = (globalThis.MarketDay = (() => {
   const tehran = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tehran" });
   const today = (now = new Date()) => tehran.format(now).replaceAll("-", "");
   function current(item, now) {
@@ -35,32 +35,87 @@ const MarketDay = (() => {
     for (const code of duplicates) entries.delete(code);
     return [...entries.values()];
   }
-  function readSnapshot(text, now) {
-    if (!text || text.length > 8388608) throw Error("size");
-    const payload = JSON.parse(text.replace(/^\uFEFF/, ""));
-    const list = Array.isArray(payload)
+  // GetMarketWatch publishes compact fields alongside zero-filled long fields.
+  // pc is the change in price, not the closing price.
+  function normalize(payload) {
+    const rows = Array.isArray(payload)
       ? payload
       : (payload?.marketwatch ?? payload?.marketWatch);
-    if (!Array.isArray(list) || list.length > 10000) throw Error("schema");
-    const filtered = list
-      .filter(
-        (x) =>
-          x &&
-          typeof x.lVal18AFC === "string" &&
-          x.lVal18AFC.length <= 100 &&
-          /^\d{8}$/.test(String(x.dEven)),
+    if (!Array.isArray(rows) || rows.length > 10000) throw Error("schema");
+    const positive = (n) =>
+      (typeof n === "number" || typeof n === "string") &&
+      Number.isFinite(Number(n)) &&
+      Number(n) > 0
+        ? Number(n)
+        : null;
+    return rows.flatMap((x) => {
+      if (!x || typeof x !== "object") return [];
+      const insCode = String(x.insCode ?? "");
+      const symbol = x.lVal18AFC?.trim?.() || x.lva?.trim?.();
+      const pClosing = positive(x.pClosing) ?? positive(x.pcl);
+      if (
+        !/^\d{1,20}$/.test(insCode) ||
+        (typeof x.insCode === "number" && !Number.isSafeInteger(x.insCode)) ||
+        !symbol ||
+        symbol.length > 100 ||
+        !pClosing
       )
-      .map((x) => ({
-        insCode: String(x.insCode),
-        lVal18AFC: x.lVal18AFC,
-        dEven: x.dEven,
-        pClosing: Number(x.pClosing ?? x.pc),
-        priceYesterday: Number(x.priceYesterday),
-      }))
-      .filter((x) => Number.isSafeInteger(x.pClosing));
-    if (!filtered.length) throw Error("schema");
-    return quotes(filtered, now);
+        return [];
+      return [
+        {
+          insCode,
+          lVal18AFC: symbol,
+          pClosing,
+          pDrCotVal: positive(x.pDrCotVal) ?? positive(x.pdv),
+          priceYesterday: positive(x.priceYesterday) ?? positive(x.py),
+          dEven: /^\d{8}$/.test(String(x.dEven)) ? Number(x.dEven) : 0,
+        },
+      ];
+    });
   }
-  return { today, current, label, quotes, readSnapshot };
-})();
+  function verifiedDetail(q, code, hit) {
+    if (!q || !/^([1-9]\d{0,19})$/.test(String(code))) throw Error("identity");
+    const id = String(q.insCode ?? "0");
+    if (id !== "0" && id !== String(code)) throw Error("identity");
+    if (
+      id === "0" &&
+      (!hit ||
+        String(hit.insCode) !== String(code) ||
+        !(Number(q.pClosing) > 0) ||
+        Number(q.pClosing) !== hit.pClosing ||
+        (hit.priceYesterday > 0 &&
+          Number(q.priceYesterday) !== hit.priceYesterday))
+    )
+      throw Error("identity");
+    return { ...q, insCode: String(code), dEven: q.dEven || q.date };
+  }
+  function partition(rows, now) {
+    const list = normalize(rows);
+    const counts = new Map();
+    for (const x of list)
+      counts.set(x.insCode, (counts.get(x.insCode) || 0) + 1);
+    const unique = list.filter((x) => counts.get(x.insCode) === 1);
+    return {
+      today: quotes(unique, now),
+      undated: unique.filter((x) => !x.dEven),
+    };
+  }
+  function snapshot(text, now) {
+    if (!text || text.length > 8388608) throw Error("size");
+    const rows = normalize(JSON.parse(text.replace(/^\uFEFF/, "")));
+    if (!rows.length) throw Error("schema");
+    return partition(rows, now);
+  }
+  return {
+    today,
+    current,
+    label,
+    quotes,
+    normalize,
+    verifiedDetail,
+    partition,
+    snapshot,
+    readSnapshot: (text, now) => snapshot(text, now).today,
+  };
+})());
 if (typeof module !== "undefined") module.exports = MarketDay;

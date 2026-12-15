@@ -93,3 +93,50 @@ test("quote lookup validates route, instrument identity and upstream host", asyn
     502,
   );
 });
+
+test("compact market records: use pcl and pdv, never change pc or infer the date from hEven", () => {
+  const item = {
+    insCode: "17914401175772326",
+    lva: "اهرم",
+    pcl: 74054,
+    pdv: 74063,
+    py: 71215,
+    pc: 2848,
+    pClosing: 0,
+    pDrCotVal: 0,
+    dEven: 0,
+    hEven: 123000,
+  };
+  const fromWorker = normalizeMarket({ marketwatch: [item] });
+  const result = day.snapshot(JSON.stringify({ marketwatch: [item] }));
+  assert.deepEqual(result.undated, fromWorker);
+  assert.equal(result.today.length, 0);
+  const [hit] = result.undated;
+  assert.equal(hit.lVal18AFC, "اهرم");
+  assert.equal(hit.pClosing, 74054);
+  assert.equal(hit.pDrCotVal, 74063);
+  assert.equal(hit.priceYesterday, 71215);
+  assert.equal(day.normalize([{ ...item, pcl: 0 }]).length, 0);
+  const detail = {
+    insCode: "0",
+    pClosing: 74054,
+    priceYesterday: 71215,
+    dEven: 20261104,
+  };
+  const checked = day.verifiedDetail(detail, item.insCode, hit);
+  assert.equal(
+    day.partition(
+      [{ ...checked, lVal18AFC: hit.lVal18AFC }],
+      new Date("2026-11-04T10:00:00Z"),
+    ).today.length,
+    1,
+  );
+  assert.equal(day.current(checked, new Date("2026-11-05T10:00:00Z")), false);
+  assert.throws(() => day.verifiedDetail(detail, item.insCode));
+  assert.throws(() =>
+    day.verifiedDetail({ ...detail, pClosing: 1 }, item.insCode, hit),
+  );
+  assert.throws(() =>
+    day.verifiedDetail({ ...detail, insCode: "456" }, item.insCode, hit),
+  );
+});

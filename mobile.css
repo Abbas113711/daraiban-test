@@ -350,3 +350,9 @@ html:root body #nav button.active {
 #feed26 {
   overflow-wrap: anywhere;
 }
+#tape26 small {
+  display: block;
+  color: var(--lab-dim);
+  font-size: 11px;
+  font-weight: 400;
+}

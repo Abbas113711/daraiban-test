@@ -1,3 +1,4 @@
+import "../quotes.js";
 export const encoder = new TextEncoder();
 const csp = [
   "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
@@ -80,21 +81,7 @@ export function tokenMatches(expected, actual) {
 const defaultFeed = 'https://cdn.tsetmc.com/api/ClosingPrice/GetMarketWatch?market=0&industrialGroup=&paperTypes%5B0%5D=1&showTraded=false&withBestLimits=false';
 
 export function normalizeMarket(payload) {
-  const market = Array.isArray(payload) ? payload : payload?.marketwatch ?? payload?.marketWatch;
-  if (!Array.isArray(market)) throw new Error('Public market schema');
-  return market.slice(0, 10000).flatMap(item => {
-    const insCode = String(item?.insCode ?? '');
-    const lVal18AFC = item?.lVal18AFC;
-    const pClosing = Number(item?.pClosing ?? item?.pc);
-    if (!/^\d{1,20}$/.test(insCode) || typeof lVal18AFC !== 'string' || !lVal18AFC || lVal18AFC.length > 100 ||
-        !Number.isFinite(pClosing) || pClosing <= 0) return [];
-    return [{
-      insCode, lVal18AFC, pClosing,
-      pDrCotVal: Number(item.pDrCotVal) || null,
-      priceYesterday: Number(item.priceYesterday) || null,
-      dEven: Number(item.dEven) || null
-    }];
-  });
+  return globalThis.MarketDay.normalize(payload);
 }
 
 export async function market(request, env, ctx) {
@@ -159,7 +146,7 @@ export async function quote(request, send=fetch) {
     return json({instrumentSearch:data.instrumentSearch.slice(0,200).map(x=>({insCode:String(x.insCode),lVal18AFC:x.lVal18AFC}))});
   }
   const q = data?.closingPriceInfo;
-  if (!search && q && String(q.insCode??path.split('/').pop())===path.split('/').pop()) {
+  if (!search && q && ['0',path.split('/').pop()].includes(String(q.insCode??'0'))) {
     const {insCode,dEven,date,pClosing,pc,pDrCotVal,priceYesterday,pYesterday}=q;
     return json({closingPriceInfo:{insCode,dEven,date,pClosing,pc,pDrCotVal,priceYesterday,pYesterday}});
   }

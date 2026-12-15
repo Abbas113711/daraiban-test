@@ -30,7 +30,7 @@ async function updateBoursePrices(retry=false){
    const matches=list.filter(v=>normSymbol(v.lVal18AFC)===normSymbol(x.symbol)&&/^\d+$/.test(String(v.insCode||'')));
    if(matches.length!==1)throw Error('نماد دقیق و یکتا پیدا نشد');const hit=matches[0];
    const data=await get('ClosingPrice/GetClosingPriceInfo/'+hit.insCode);
-   const info=data?.closingPriceInfo; if(!MarketDay.current(info))throw Error("قیمت امروز تهران تأیید نشد"); const mode=financeStorage.getItem("raw225_quote_mode11")||"close"; const rial=Number(mode==="last"?info?.pDrCotVal:(info?.pClosing??info?.pc));
+   const info=data?.closingPriceInfo; if(!MarketDay.current(info))throw Error("قیمت امروز تهران تأیید نشد"); const mode=financeStorage.getItem("raw225_quote_mode11")||"close"; const rial=Number(mode==="last"?info?.pDrCotVal:(info?.pClosing??info?.pcl));
    if(!Number.isFinite(rial)||rial<=0)throw Error('قیمت انتخابی معتبر نیست');
    const value=Math.round(rial*Number(x.qty));
    if(!Number.isSafeInteger(value)||value<0)throw Error('مبلغ محاسبه‌شده معتبر نیست');
@@ -131,7 +131,7 @@ async function checkBourse(){
   if(!hit)throw new Error('نماد دقیق «فملی» در پاسخ پیدا نشد');
   const quote=await get('ClosingPrice/GetClosingPriceInfo/'+hit.insCode);
   const q=quote&&quote.closingPriceInfo;
-  const rial=Number(q&&(q.pClosing??q.pc));
+  const rial=Number(q&&(q.pClosing??q.pcl));
   if(!Number.isFinite(rial)||rial<=0)throw new Error('قیمت انتخابی معتبر دریافت نشد');
   el.textContent='✅ اتصال داده تأیید شد: جست‌وجوی «فملی» و قیمت انتخابی '+rial.toLocaleString('fa-IR-u-nu-latn')+' ریال دریافت شد. زمان آزمایش: '+now()+'. این آزمایش فقط یک نماد است؛ داده ممکن است مربوط به آخرین جلسه معاملات باشد.';
  }catch(err){
