@@ -1,0 +1,11 @@
+name = "daraiban-watch5-lab"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[triggers]
+crons = ["*/5 5-9 * * *"]
+
+[[kv_namespaces]]
+binding = "WATCH_KV"
+id = "REPLACE_WITH_PRIVATE_KV_NAMESPACE_ID"

@@ -1,0 +1,124 @@
+{
+  "source": "c15f9c4db94ed4b2bad4ed72456aa51763671026",
+  "through": "1404-11-29",
+  "first": "1403-01-05",
+  "last": "1404-11-29",
+  "symbols": [
+    "ذوب",
+    "شبریز",
+    "شبندر",
+    "شبهرن",
+    "شتران",
+    "شپنا",
+    "فباهنر",
+    "فجر",
+    "فملی",
+    "وبصادر",
+    "وبملت",
+    "وتجارت",
+    "وسینا",
+    "ونوین",
+    "کاوه"
+  ],
+  "threshold": 0.1,
+  "review_threshold": 0.30173535346984864,
+  "test": {
+    "n": 1214,
+    "events": 252,
+    "base": {
+      "brier": 0.1656374991636654,
+      "flags": 0,
+      "hits": 0,
+      "precision": null,
+      "recall": 0.0
+    },
+    "original": {
+      "brier": 0.1618930548429489,
+      "flags": 0,
+      "hits": 0,
+      "precision": null,
+      "recall": 0.0
+    },
+    "review": {
+      "brier": 0.1618930548429489,
+      "flags": 15,
+      "hits": 8,
+      "precision": 0.5333333333333333,
+      "recall": 0.031746031746031744
+    },
+    "adapted": {
+      "brier": 0.1653779936650018,
+      "flags": 1160,
+      "hits": 248,
+      "precision": 0.21379310344827587,
+      "recall": 0.9841269841269841
+    }
+  },
+  "years": {
+    "1403": {
+      "n": 670,
+      "events": 119,
+      "base": {
+        "brier": 0.14608127005466323,
+        "flags": 0,
+        "hits": 0,
+        "precision": null,
+        "recall": 0.0
+      },
+      "original": {
+        "brier": 0.14383545517921448,
+        "flags": 0,
+        "hits": 0,
+        "precision": null,
+        "recall": 0.0
+      },
+      "review": {
+        "brier": 0.14383545517921448,
+        "flags": 7,
+        "hits": 4,
+        "precision": 0.5714285714285714,
+        "recall": 0.03361344537815126
+      },
+      "adapted": {
+        "brier": 0.1449990979061071,
+        "flags": 621,
+        "hits": 115,
+        "precision": 0.18518518518518517,
+        "recall": 0.9663865546218487
+      }
+    },
+    "1404": {
+      "n": 544,
+      "events": 133,
+      "base": {
+        "brier": 0.1897232960442379,
+        "flags": 0,
+        "hits": 0,
+        "precision": null,
+        "recall": 0.0
+      },
+      "original": {
+        "brier": 0.1841331422328949,
+        "flags": 0,
+        "hits": 0,
+        "precision": null,
+        "recall": 0.0
+      },
+      "review": {
+        "brier": 0.1841331422328949,
+        "flags": 8,
+        "hits": 4,
+        "precision": 0.5,
+        "recall": 0.03007518796992481
+      },
+      "adapted": {
+        "brier": 0.19047700130922876,
+        "flags": 539,
+        "hits": 133,
+        "precision": 0.24675324675324675,
+        "recall": 1.0
+      }
+    }
+  },
+  "operational": false
+}

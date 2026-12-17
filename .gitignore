@@ -1,0 +1,11 @@
+node_modules/
+.env*
+*.pem
+market-data/
+
+__pycache__/
+.venv/
+edge/dist/
+edge/.wrangler/
+.dev.vars*
+edge/.wrangler-stage-*/

@@ -1,0 +1,545 @@
+{
+  "source": "860369ca5b702a03af1851d9fc2e590818f82fea",
+  "policy": [
+    1.1,
+    1.1
+  ],
+  "train": 112833,
+  "symbols": [
+    "A.S.P.CO",
+    "Afra..Net.Co.",
+    "Amirkabir.Steel",
+    "Asan.Pardakht.Pers",
+    "Asia.Bime",
+    "Atye.Damavand",
+    "Avicenna.Labs.",
+    "Azarbayjan.Inv.",
+    "Bahman.Group",
+    "Bahman.Inv.",
+    "Bank.of.M.E.",
+    "Behpardakht.Mellat",
+    "Behsaz.K.Tehran",
+    "Behshahr.Group",
+    "Behshahr.Ind.",
+    "Bime.Saman.Co.",
+    "Calcimine",
+    "Chin.Chin",
+    "Chlor.Pars",
+    "DPI",
+    "Damloran.Pharm.",
+    "Dana.Insurance",
+    "Daroupakhsh",
+    "Day.Bime",
+    "Exir.Pharm.",
+    "Fars.Dev.",
+    "G.Barekat.Pharm",
+    "Glucosan",
+    "Hamkaran.System.Co",
+    "Ind..&.Mine.Inv",
+    "Inf..Services",
+    "Insurance.Inv.",
+    "Iran.Const..Inv",
+    "Iran.Darou",
+    "Iran.Kh..Inv.",
+    "Iran.Khodro",
+    "Iran.M..&.P..M.",
+    "Iran.Radiator",
+    "Isfahan.Zinc.SML.",
+    "Jaber.Hayan.P.",
+    "Kaspian.Daroo",
+    "Kerman.Invest",
+    "Khalij.Fars",
+    "Kharazmi.Info.",
+    "Kish.Parsian.E-COM",
+    "Maroon.Petro.",
+    "Mashad.Wheel",
+    "Maskan.Invest.",
+    "Maskan.Pardis",
+    "Mehr.Ayandegan",
+    "Melal.Credit.Inst.",
+    "Moallem.Insurance",
+    "Motorsazan",
+    "N..I..L..Z.",
+    "Nirou.Moharreke",
+    "Novin.Bime",
+    "Osvah.Pharm.",
+    "P..Animal.Feed",
+    "PARS.Petrochemical",
+    "Padide.Shimi.Gharn",
+    "Pak.Dairy",
+    "Pardis.Invsetment",
+    "Pars.Int..Mfg.",
+    "Pars.Minoo",
+    "Parsian",
+    "Parsian.Bank",
+    "Pegah.Golestan",
+    "Post.Bank",
+    "Rayan.Hamafza",
+    "S*Alborz.Bimeh",
+    "S*EN.Bank",
+    "S*I..N..C..Ind.",
+    "S*Iran.Chem..Ind.",
+    "S*Iranian.Etekai",
+    "S*Isfahan.Steel",
+    "S*Mellat.Bank",
+    "S*Mobarakeh.Steel",
+    "S*Pars.Khodro",
+    "S*Parsian.Oil&Gas",
+    "S*Pasargad.Bank",
+    "S*Pasargad.Insur.",
+    "S*Saipa",
+    "S*Tehran.Const.",
+    "S*Tejarat.Bank",
+    "Saderat.Bank",
+    "Saman-E-Kish",
+    "Saman.Gostar",
+    "Sepah.Inv.",
+    "Sepid.Farab.Kavir",
+    "Shahdab.Khorasan",
+    "Sina.Fin..Ins.",
+    "Sobhan.Invest.",
+    "Tabarok.Ind..Group",
+    "Tamin.Daroo",
+    "Tamin.Petro.",
+    "Tondgooyan.Petro",
+    "Tosee.Melli.Inv",
+    "Tukafoolad.Inv.",
+    "Zamyad",
+    "Zar.Makaron"
+  ],
+  "validation": {
+    "base": {
+      "n": 4615,
+      "events": 910,
+      "alarms": 0,
+      "brier": 0.15897797148937365,
+      "recall": 0.0,
+      "precision": null
+    },
+    "conditional": {
+      "n": 4615,
+      "events": 910,
+      "alarms": 0,
+      "brier": 0.15779150089812938,
+      "recall": 0.0,
+      "precision": null
+    },
+    "logistic": {
+      "n": 4615,
+      "events": 910,
+      "alarms": 48,
+      "brier": 0.15201897543868886,
+      "recall": 0.017582417582417582,
+      "precision": 0.3333333333333333
+    },
+    "similar": {
+      "n": 4615,
+      "events": 910,
+      "alarms": 126,
+      "brier": 0.15401462621885156,
+      "recall": 0.06153846153846154,
+      "precision": 0.4444444444444444
+    },
+    "xgboost": {
+      "n": 4615,
+      "events": 910,
+      "alarms": 75,
+      "brier": 0.15106458565124264,
+      "recall": 0.03626373626373627,
+      "precision": 0.44
+    },
+    "lightgbm": {
+      "n": 4615,
+      "events": 910,
+      "alarms": 110,
+      "brier": 0.1517918353198871,
+      "recall": 0.05384615384615385,
+      "precision": 0.44545454545454544
+    }
+  },
+  "selected": "xgboost",
+  "test": {
+    "all": {
+      "base": {
+        "n": 5891,
+        "events": 1905,
+        "alarms": 0,
+        "brier": 0.24196602368797027,
+        "recall": 0.0,
+        "precision": null
+      },
+      "conditional": {
+        "n": 5891,
+        "events": 1905,
+        "alarms": 0,
+        "brier": 0.2377262481870663,
+        "recall": 0.0,
+        "precision": null
+      },
+      "logistic": {
+        "n": 5891,
+        "events": 1905,
+        "alarms": 256,
+        "brier": 0.21749257936293692,
+        "recall": 0.05984251968503937,
+        "precision": 0.4453125
+      },
+      "similar": {
+        "n": 5891,
+        "events": 1905,
+        "alarms": 584,
+        "brier": 0.21914068918689528,
+        "recall": 0.14960629921259844,
+        "precision": 0.488013698630137
+      },
+      "xgboost": {
+        "n": 5891,
+        "events": 1905,
+        "alarms": 676,
+        "brier": 0.21082071453665324,
+        "recall": 0.1805774278215223,
+        "precision": 0.5088757396449705
+      },
+      "lightgbm": {
+        "n": 5891,
+        "events": 1905,
+        "alarms": 726,
+        "brier": 0.21306350485248932,
+        "recall": 0.1942257217847769,
+        "precision": 0.509641873278237
+      }
+    },
+    "bear": {
+      "base": {
+        "n": 1924,
+        "events": 712,
+        "alarms": 0,
+        "brier": 0.27266953850389347,
+        "recall": 0.0,
+        "precision": null
+      },
+      "conditional": {
+        "n": 1924,
+        "events": 712,
+        "alarms": 0,
+        "brier": 0.26396904699653934,
+        "recall": 0.0,
+        "precision": null
+      },
+      "logistic": {
+        "n": 1924,
+        "events": 712,
+        "alarms": 69,
+        "brier": 0.2385423150523022,
+        "recall": 0.06460674157303371,
+        "precision": 0.6666666666666666
+      },
+      "similar": {
+        "n": 1924,
+        "events": 712,
+        "alarms": 6,
+        "brier": 0.23997001039501042,
+        "recall": 0.007022471910112359,
+        "precision": 0.8333333333333334
+      },
+      "xgboost": {
+        "n": 1924,
+        "events": 712,
+        "alarms": 1,
+        "brier": 0.24577190237646854,
+        "recall": 0.0014044943820224719,
+        "precision": 1.0
+      },
+      "lightgbm": {
+        "n": 1924,
+        "events": 712,
+        "alarms": 5,
+        "brier": 0.24512575992542665,
+        "recall": 0.007022471910112359,
+        "precision": 1.0
+      }
+    },
+    "bull": {
+      "base": {
+        "n": 2675,
+        "events": 862,
+        "alarms": 0,
+        "brier": 0.24122181124126615,
+        "recall": 0.0,
+        "precision": null
+      },
+      "conditional": {
+        "n": 2675,
+        "events": 862,
+        "alarms": 0,
+        "brier": 0.23684516613638637,
+        "recall": 0.0,
+        "precision": null
+      },
+      "logistic": {
+        "n": 2675,
+        "events": 862,
+        "alarms": 180,
+        "brier": 0.21950126351130242,
+        "recall": 0.0777262180974478,
+        "precision": 0.37222222222222223
+      },
+      "similar": {
+        "n": 2675,
+        "events": 862,
+        "alarms": 570,
+        "brier": 0.22514127102803735,
+        "recall": 0.31786542923433875,
+        "precision": 0.4807017543859649
+      },
+      "xgboost": {
+        "n": 2675,
+        "events": 862,
+        "alarms": 675,
+        "brier": 0.20596389706158963,
+        "recall": 0.39791183294663574,
+        "precision": 0.5081481481481481
+      },
+      "lightgbm": {
+        "n": 2675,
+        "events": 862,
+        "alarms": 719,
+        "brier": 0.21055813455179764,
+        "recall": 0.4211136890951276,
+        "precision": 0.5048678720445062
+      }
+    },
+    "flat": {
+      "base": {
+        "n": 1292,
+        "events": 331,
+        "alarms": 0,
+        "brier": 0.19778429442256576,
+        "recall": 0.0,
+        "precision": null
+      },
+      "conditional": {
+        "n": 1292,
+        "events": 331,
+        "alarms": 0,
+        "brier": 0.20047063640389512,
+        "recall": 0.0,
+        "precision": null
+      },
+      "logistic": {
+        "n": 1292,
+        "events": 331,
+        "alarms": 7,
+        "brier": 0.18198722211586518,
+        "recall": 0.0030211480362537764,
+        "precision": 0.14285714285714285
+      },
+      "similar": {
+        "n": 1292,
+        "events": 331,
+        "alarms": 8,
+        "brier": 0.1756986068111455,
+        "recall": 0.01812688821752266,
+        "precision": 0.75
+      },
+      "xgboost": {
+        "n": 1292,
+        "events": 331,
+        "alarms": 0,
+        "brier": 0.1688283781140451,
+        "recall": 0.0,
+        "precision": null
+      },
+      "lightgbm": {
+        "n": 1292,
+        "events": 331,
+        "alarms": 2,
+        "brier": 0.17050474850111064,
+        "recall": 0.006042296072507553,
+        "precision": 1.0
+      }
+    }
+  },
+  "paired_interval": [
+    -0.05978015498787543,
+    -0.0025206494697195443
+  ],
+  "stress": {
+    "optimized": {
+      "0": {
+        "utility": 0.0006601503165496944,
+        "excess_loss": 0.015824958500116098,
+        "blocked_sale": 0,
+        "blocked_reentry": 0,
+        "completed": 0,
+        "mean_marked_return": 0.016485108816665792,
+        "mean_hold": 0.016485108816665792,
+        "worst_decile": -0.10170810906988126,
+        "roundtrip_mean": 0.016485108816665792
+      },
+      "0.005": {
+        "utility": 0.0006601503165496944,
+        "excess_loss": 0.015824958500116098,
+        "blocked_sale": 0,
+        "blocked_reentry": 0,
+        "completed": 0,
+        "mean_marked_return": 0.016485108816665792,
+        "mean_hold": 0.016485108816665792,
+        "worst_decile": -0.10170810906988126,
+        "roundtrip_mean": 0.016485108816665792
+      },
+      "0.01": {
+        "utility": 0.0006601503165496944,
+        "excess_loss": 0.015824958500116098,
+        "blocked_sale": 0,
+        "blocked_reentry": 0,
+        "completed": 0,
+        "mean_marked_return": 0.016485108816665792,
+        "mean_hold": 0.016485108816665792,
+        "worst_decile": -0.10170810906988126,
+        "roundtrip_mean": 0.016485108816665792
+      }
+    },
+    "hold": {
+      "0": {
+        "utility": 0.0006601503165496944,
+        "excess_loss": 0.015824958500116098,
+        "blocked_sale": 0,
+        "blocked_reentry": 0,
+        "completed": 0,
+        "mean_marked_return": 0.016485108816665792,
+        "mean_hold": 0.016485108816665792,
+        "worst_decile": -0.10170810906988126,
+        "roundtrip_mean": 0.016485108816665792
+      },
+      "0.005": {
+        "utility": 0.0006601503165496944,
+        "excess_loss": 0.015824958500116098,
+        "blocked_sale": 0,
+        "blocked_reentry": 0,
+        "completed": 0,
+        "mean_marked_return": 0.016485108816665792,
+        "mean_hold": 0.016485108816665792,
+        "worst_decile": -0.10170810906988126,
+        "roundtrip_mean": 0.016485108816665792
+      },
+      "0.01": {
+        "utility": 0.0006601503165496944,
+        "excess_loss": 0.015824958500116098,
+        "blocked_sale": 0,
+        "blocked_reentry": 0,
+        "completed": 0,
+        "mean_marked_return": 0.016485108816665792,
+        "mean_hold": 0.016485108816665792,
+        "worst_decile": -0.10170810906988126,
+        "roundtrip_mean": 0.016485108816665792
+      }
+    },
+    "risk": {
+      "0": {
+        "utility": 0.0023409832302246046,
+        "excess_loss": 0.013955059293172412,
+        "blocked_sale": 226,
+        "blocked_reentry": 139,
+        "completed": 311,
+        "mean_marked_return": 0.016296042523397017,
+        "mean_hold": 0.016485108816665792,
+        "worst_decile": -0.09538015497276175,
+        "roundtrip_mean": null
+      },
+      "0.005": {
+        "utility": 0.0016838532557485637,
+        "excess_loss": 0.013964643114669825,
+        "blocked_sale": 226,
+        "blocked_reentry": 139,
+        "completed": 311,
+        "mean_marked_return": 0.015648496370418388,
+        "mean_hold": 0.016485108816665792,
+        "worst_decile": -0.09538015497276175,
+        "roundtrip_mean": null
+      },
+      "0.01": {
+        "utility": 0.0009708104928176711,
+        "excess_loss": 0.014035370799996894,
+        "blocked_sale": 226,
+        "blocked_reentry": 139,
+        "completed": 311,
+        "mean_marked_return": 0.015006181292814565,
+        "mean_hold": 0.016485108816665792,
+        "worst_decile": -0.09538015497276175,
+        "roundtrip_mean": null
+      }
+    },
+    "trailing": {
+      "0": {
+        "utility": 0.002831186520244106,
+        "excess_loss": 0.01092353726678384,
+        "blocked_sale": 1022,
+        "blocked_reentry": 504,
+        "completed": 1208,
+        "mean_marked_return": 0.013754723787027946,
+        "mean_hold": 0.016485108816665792,
+        "worst_decile": -0.08214849921011058,
+        "roundtrip_mean": null
+      },
+      "0.005": {
+        "utility": 0.00031165787779189116,
+        "excess_loss": 0.010963477972679186,
+        "blocked_sale": 1022,
+        "blocked_reentry": 504,
+        "completed": 1208,
+        "mean_marked_return": 0.011275135850471078,
+        "mean_hold": 0.016485108816665792,
+        "worst_decile": -0.08214849921011058,
+        "roundtrip_mean": null
+      },
+      "0.01": {
+        "utility": -0.0024076146584488776,
+        "excess_loss": 0.011223446932442165,
+        "blocked_sale": 1022,
+        "blocked_reentry": 504,
+        "completed": 1208,
+        "mean_marked_return": 0.008815832273993287,
+        "mean_hold": 0.016485108816665792,
+        "worst_decile": -0.08214849921011058,
+        "roundtrip_mean": null
+      }
+    },
+    "combined": {
+      "0": {
+        "utility": 0.0021291713067776875,
+        "excess_loss": 0.012959751145889596,
+        "blocked_sale": 362,
+        "blocked_reentry": 254,
+        "completed": 570,
+        "mean_marked_return": 0.015088922452667283,
+        "mean_hold": 0.016485108816665792,
+        "worst_decile": -0.09114318628447504,
+        "roundtrip_mean": null
+      },
+      "0.005": {
+        "utility": 0.0009264995763296827,
+        "excess_loss": 0.012976913612046344,
+        "blocked_sale": 362,
+        "blocked_reentry": 254,
+        "completed": 570,
+        "mean_marked_return": 0.013903413188376026,
+        "mean_hold": 0.016485108816665792,
+        "worst_decile": -0.09114318628447504,
+        "roundtrip_mean": null
+      },
+      "0.01": {
+        "utility": -0.0003771097402344645,
+        "excess_loss": 0.013104597529083623,
+        "blocked_sale": 362,
+        "blocked_reentry": 254,
+        "completed": 570,
+        "mean_marked_return": 0.012727487788849159,
+        "mean_hold": 0.016485108816665792,
+        "worst_decile": -0.09114318628447504,
+        "roundtrip_mean": null
+      }
+    }
+  },
+  "operational": false
+}

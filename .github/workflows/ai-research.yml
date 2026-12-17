@@ -1,0 +1,36 @@
+name: AI research tests
+on:
+  push:
+    branches: [v26-ai]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --prefix ai --ignore-scripts
+      - run: node --test ai/*.test.mjs edge/*.test.mjs
+      - run: npm ci --prefix edge --ignore-scripts
+      - run: npm run build --prefix edge
+      - run: node edge/portable.mjs /tmp/Daraiban-25.8.6-AI.html
+      - run: cd edge && npx wrangler deploy --dry-run
+  historical:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r ai/requirements.txt
+      - run: curl -fsSL --retry 2 https://codeload.github.com/alireza-jafari/DeepNet-dataset/zip/860369ca5b702a03af1851d9fc2e590818f82fea -o /tmp/tse.zip
+      - run: python ai/test_benchmark.py /tmp/tse.zip
+      - run: OPENBLAS_NUM_THREADS=1 python ai/benchmark.py /tmp/tse.zip > /tmp/report.json
+      - run: python -c "import json; d=json.load(open('/tmp/report.json')); assert not d['operational'] and d['test']['all']['base']['n']==5891"
+      - run: curl -fsSL --retry 2 https://raw.githubusercontent.com/mahdi-khayyatipour/tehran-stock-analysis/c15f9c4db94ed4b2bad4ed72456aa51763671026/dashboard/Data/analytics_panel.csv -o /tmp/panel.csv
+      - run: OPENBLAS_NUM_THREADS=1 python ai/recent.py /tmp/tse.zip /tmp/panel.csv > /tmp/recent.json
+      - run: python -c "import json; d=json.load(open('/tmp/recent.json')); assert not d['operational'] and d['test']['n']==1214 and d['test']['events']==252"

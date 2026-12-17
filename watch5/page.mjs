@@ -1,0 +1,5 @@
+export const page=`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>دیدبان پنج‌دقیقه‌ای دارایی‌بان</title>
+<style>body{margin:0 auto;padding:16px;max-width:560px;background:#f4f6f7;color:#152733;font:15px/1.6 sans-serif}h1{font-size:21px;margin:0}p{margin:6px 0}form,article{background:white;border:1px solid #d5dfe6;padding:10px;border-radius:12px;margin:8px 0}form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}label{flex:1;min-width:170px}input,button{box-sizing:border-box;font:inherit;min-height:44px;border:1px solid #abb8c0;border-radius:8px;padding:4px 9px}input{display:block;width:100%;direction:ltr}button{background:#e8c884;color:#231a0c}small{display:block}bdi{font-weight:bold}</style>
+<h1>دیدبان پنج‌دقیقه‌ای دارایی‌بان</h1><p>قیمت و حجم بازار؛ بدون پیش‌بینی لحظه‌ای یا سفارش.</p>
+<form id="gate"><label>کلید دیدبان<input id="token" type="password" maxlength="256" autocomplete="off" required></label><button>نمایش</button></form>
+<p id="status" role="status"></p><main id="rows"></main><script src="/view.js" defer></script></html>`;
